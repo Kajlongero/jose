@@ -22,9 +22,9 @@ use crate::jwa::SigningAlgorithm as Sig;
 
 use crate::jwk::key::Jwk;
 
-use crate::jwk::mode::Secret;
+use crate::key::Secret;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use crate::jwk::members::KeyAlg;
 
@@ -44,7 +44,7 @@ use super::GenerateErrors;
 
 /// The public JWK of a generated key, read back as any other: a key this library generates is
 /// one it reads.
-fn read_back(json: String) -> Jwk<crate::jwk::mode::Public> {
+fn read_back(json: String) -> Jwk<crate::key::Public> {
     match Jwk::read_public(json.as_bytes()) {
         Ok(jwk) => jwk,
 

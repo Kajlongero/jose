@@ -6,7 +6,7 @@ use crate::jwa::Hs512;
 
 use crate::jwk::key::Holds;
 
-use crate::jwk::mode::Secret;
+use crate::key::Secret;
 
 use crate::key::material::OctSecretKey;
 

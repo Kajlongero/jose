@@ -18,7 +18,7 @@ use crate::jwa::Es384;
 
 use crate::jwa::Es512;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use crate::jwk::thumbprint::Thumbprint;
 

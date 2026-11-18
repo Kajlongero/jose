@@ -2,6 +2,14 @@ use core::marker::PhantomData;
 
 use super::*;
 
+use crate::key::Public;
+
+use crate::key::Secret;
+
+use crate::key::Private;
+
+use crate::key::Unbound;
+
 use crate::jwa::Es256;
 
 use crate::jwa::Ed25519;

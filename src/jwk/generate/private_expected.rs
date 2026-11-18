@@ -20,7 +20,7 @@ use crate::jwa::Ed25519;
 
 use crate::jwk::key::Jwk;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use crate::jwa::SigningAlgorithm;
 
@@ -38,7 +38,7 @@ impl Jwk<Private> {
     /// ```
     /// use kauthnz_jose::jwk::Jwk;
     ///
-    /// use kauthnz_jose::jwk::Private;
+    /// use kauthnz_jose::key::Private;
     ///
     /// use kauthnz_jose::jwa::SigningAlgorithm;
     ///

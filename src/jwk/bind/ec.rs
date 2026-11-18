@@ -12,9 +12,9 @@ use crate::jwa::Es512;
 
 use crate::jwk::key::Holds;
 
-use crate::jwk::mode::Public;
+use crate::key::Public;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use crate::jwk::key_types::EcPublicKey;
 

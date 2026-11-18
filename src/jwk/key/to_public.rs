@@ -1,6 +1,6 @@
-use crate::jwk::mode::Public;
+use crate::key::Public;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use crate::key::material::PublicSide;
 

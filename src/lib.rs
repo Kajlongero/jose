@@ -1,6 +1,6 @@
 mod json;
 
-mod key;
+pub mod key;
 
 mod base64url;
 

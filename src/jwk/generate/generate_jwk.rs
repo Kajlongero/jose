@@ -18,7 +18,7 @@ where
     ///
     /// use kauthnz_jose::jwk::Jwk;
     ///
-    /// use kauthnz_jose::jwk::Private;
+    /// use kauthnz_jose::key::Private;
     ///
     /// let signer = Jwk::<Private<Es256>>::generate()?;
     ///
@@ -33,7 +33,7 @@ where
     ///
     /// use kauthnz_jose::jwk::Jwk;
     ///
-    /// use kauthnz_jose::jwk::Private;
+    /// use kauthnz_jose::key::Private;
     ///
     /// let signer = Jwk::<Private<Rs256>>::generate()?;
     /// # Ok::<(), kauthnz_jose::jwk::GenerateErrors>(())

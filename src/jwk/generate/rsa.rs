@@ -8,7 +8,7 @@ use crate::jwk::key::Holds;
 
 use crate::jwk::members::Kid;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use crate::jwk::thumbprint::Thumbprint;
 
@@ -30,7 +30,7 @@ where
     ///
     /// use kauthnz_jose::jwk::Jwk;
     ///
-    /// use kauthnz_jose::jwk::Private;
+    /// use kauthnz_jose::key::Private;
     ///
     /// use kauthnz_jose::jwk::RsaModulus;
     ///

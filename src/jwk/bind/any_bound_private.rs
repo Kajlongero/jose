@@ -20,7 +20,7 @@ use crate::jwa::Ed25519;
 
 use crate::jwk::key::Jwk;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use super::any_bound_public::AnyBoundPublic;
 

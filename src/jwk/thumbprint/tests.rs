@@ -10,9 +10,9 @@ use crate::jwa::Ed25519;
 
 use crate::jwk::key::Jwk;
 
-use crate::jwk::mode::Public;
+use crate::key::Public;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 // RFC 8037 A.1 and A.3.
 const OKP_X: &str = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";

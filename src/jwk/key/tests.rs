@@ -10,11 +10,11 @@ use crate::jwa::SigningAlgorithm as Sig;
 
 use crate::jwa::KeyManagementAlgorithm as Km;
 
-use crate::jwk::mode::Public;
+use crate::key::Public;
 
-use crate::jwk::mode::Secret;
+use crate::key::Secret;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use crate::jwk::fit::FitErrors;
 

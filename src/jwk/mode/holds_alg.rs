@@ -2,13 +2,13 @@ use crate::jwa::SigningAlgorithm;
 
 use crate::jwa::TypedSigningAlgorithm;
 
-use super::public::Public;
+use crate::key::Public;
 
-use super::unbound::Unbound;
+use crate::key::Unbound;
 
-use super::private::Private;
+use crate::key::Private;
 
-use super::closed_set::ClosedSet;
+use crate::key::ClosedSet;
 
 /// The algorithm a key of this mode is bound to, `None` while it is [`Unbound`]. Apart from
 /// [`Holds`](crate::jwk::key::Holds), which says what material it keeps.

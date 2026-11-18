@@ -20,7 +20,7 @@ use crate::jwa::Ed25519;
 
 use crate::jwk::key::Jwk;
 
-use crate::jwk::mode::Public;
+use crate::key::Public;
 
 use crate::jwa::SigningAlgorithm;
 

@@ -20,7 +20,7 @@ use crate::jwa::Ed25519;
 
 use crate::jwk::key::Jwk;
 
-use crate::jwk::mode::Public;
+use crate::key::Public;
 
 /// A public JWK bound to an algorithm chosen at run time, from configuration. One variant per
 /// algorithm, named as its marker: once bound, the algorithm is never given again.

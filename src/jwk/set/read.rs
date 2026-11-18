@@ -1,6 +1,6 @@
 use crate::jwk::key::Jwk;
 
-use crate::jwk::mode::Public;
+use crate::key::Public;
 
 use super::kids::kids;
 

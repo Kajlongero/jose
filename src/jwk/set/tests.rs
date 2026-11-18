@@ -255,11 +255,11 @@ fn a_member_that_only_looks_secret_is_not_one() {
     assert_eq!(judged(&json!({ "keys": [okp("a"), key] })), Ok(()));
 }
 
-fn read_public(set: &Value) -> Result<JwkSet<crate::jwk::mode::Public>, JwkSetErrors> {
+fn read_public(set: &Value) -> Result<JwkSet<crate::key::Public>, JwkSetErrors> {
     JwkSet::read_public(set.to_string().as_bytes())
 }
 
-fn kids(set: &JwkSet<crate::jwk::mode::Public>) -> Vec<Option<&str>> {
+fn kids(set: &JwkSet<crate::key::Public>) -> Vec<Option<&str>> {
     set.keys.iter().map(|key| key.kid()).collect()
 }
 

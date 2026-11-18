@@ -8,7 +8,7 @@ use crate::jwa::Hs384;
 
 use crate::jwa::Hs512;
 
-use crate::jwk::mode::Secret;
+use crate::key::Secret;
 
 use crate::key::material::OctSecretKey;
 

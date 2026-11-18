@@ -6,7 +6,7 @@ use crate::jwa::Hs512;
 
 use crate::jwk::key::Jwk;
 
-use crate::jwk::mode::Secret;
+use crate::key::Secret;
 
 /// A secret JWK bound to an algorithm chosen at run time, as [`AnyBoundPublic`].
 ///

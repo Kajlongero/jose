@@ -22,14 +22,6 @@ mod key_types;
 
 mod constants;
 
-pub use mode::Public;
-
-pub use mode::Secret;
-
-pub use mode::Private;
-
-pub use mode::Unbound;
-
 pub use key::Jwk;
 
 pub use key::JwkErrors;

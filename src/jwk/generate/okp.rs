@@ -2,7 +2,7 @@ use zeroize::Zeroizing;
 
 use crate::jwa::Ed25519;
 
-use crate::jwk::mode::Private;
+use crate::key::Private;
 
 use crate::jwk::thumbprint::Thumbprint;
 

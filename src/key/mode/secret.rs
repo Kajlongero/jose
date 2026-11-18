@@ -4,8 +4,6 @@ use core::convert::Infallible;
 
 use super::unbound::Unbound;
 
-use super::key_mode::KeyMode;
-
 use super::closed_set::ClosedSet;
 
 /// A symmetric key: one secret that signs and verifies, with no public side to split from it.
@@ -16,6 +14,3 @@ use super::closed_set::ClosedSet;
 pub struct Secret<A = Unbound>(PhantomData<A>, Infallible);
 
 impl<A> ClosedSet for Secret<A> {}
-
-/// Only unbound, as for [`Public`](super::Public).
-impl KeyMode for Secret<Unbound> {}
