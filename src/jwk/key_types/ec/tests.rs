@@ -16,7 +16,7 @@ use crate::jwa::Curve;
 
 use super::EcErrors;
 
-use crate::keys::EcCurveErrors;
+use crate::key::material::EcCurveErrors;
 
 use super::EcPublicKey;
 

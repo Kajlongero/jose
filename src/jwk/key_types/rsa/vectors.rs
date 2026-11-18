@@ -5,15 +5,15 @@
 
 use serde_json::Value;
 
-use crate::keys::Duplicate;
+use crate::key::material::Duplicate;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
 use super::read_public;
 
 use super::read_private;
 
-use crate::keys::RsaPrivateKey;
+use crate::key::material::RsaPrivateKey;
 
 use super::RsaPrivateKeyMembers;
 

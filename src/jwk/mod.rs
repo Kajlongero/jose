@@ -76,20 +76,20 @@ pub use members::KeyUseErrors;
 
 pub use key_types::EcErrors;
 
-pub use crate::keys::EcCurveErrors;
+pub use crate::key::material::EcCurveErrors;
 
 pub use key_types::ClassificationErrors;
 
 pub use key_types::OctErrors;
 
-pub use crate::keys::OctKeyErrors;
+pub use crate::key::material::OctKeyErrors;
 
 pub use key_types::OkpErrors;
 
-pub use crate::keys::Ed25519Errors;
+pub use crate::key::material::Ed25519Errors;
 
 pub use key_types::RsaErrors;
 
-pub use crate::keys::RsaKeyErrors;
+pub use crate::key::material::RsaKeyErrors;
 
 pub use decoding::JwkDecodingErrors;

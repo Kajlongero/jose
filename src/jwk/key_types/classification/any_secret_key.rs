@@ -2,7 +2,7 @@ use crate::jwa::KeyType;
 
 use crate::jwk::raw::KeyMembers;
 
-use crate::keys::OctSecretKey;
+use crate::key::material::OctSecretKey;
 
 use super::super::oct::read_secret;
 
@@ -14,7 +14,7 @@ use super::members::nothing_left;
 
 use super::errors::ClassificationErrors;
 
-use crate::keys::Duplicate;
+use crate::key::material::Duplicate;
 
 /// A key read as secret: a symmetric one, the whole key in one member. Only `oct` in JOSE.
 pub enum AnySecretKey {

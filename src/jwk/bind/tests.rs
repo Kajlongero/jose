@@ -38,7 +38,7 @@ use crate::jwk::mode::Secret;
 
 use crate::jwk::mode::Private;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
 use crate::jwk::key_types::AnyPublicKey;
 

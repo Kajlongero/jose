@@ -8,13 +8,13 @@ use super::super::oct::OctErrors;
 
 use super::super::rsa::RsaErrors;
 
-use crate::keys::Ed25519Errors;
+use crate::key::material::Ed25519Errors;
 
-use crate::keys::EcCurveErrors;
+use crate::key::material::EcCurveErrors;
 
-use crate::keys::OctKeyErrors;
+use crate::key::material::OctKeyErrors;
 
-use crate::keys::RsaKeyErrors;
+use crate::key::material::RsaKeyErrors;
 
 /// Why one JWK was refused while its `kty` and members were being matched to a family, or while
 /// that family read them.

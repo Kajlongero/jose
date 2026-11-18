@@ -2,7 +2,7 @@ use super::OctErrors;
 
 use super::read_secret;
 
-use crate::keys::OctKeyErrors;
+use crate::key::material::OctKeyErrors;
 
 use super::super::classification::ClassificationErrors;
 

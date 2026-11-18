@@ -14,9 +14,9 @@ use crate::jwk::key_types::OkpPrivateKey;
 
 use crate::jwk::key_types::AnyPrivateKey;
 
-use crate::keys::Ed25519PublicKey;
+use crate::key::material::Ed25519PublicKey;
 
-use crate::keys::Ed25519PrivateKey;
+use crate::key::material::Ed25519PrivateKey;
 
 use super::bound::Bound;
 

@@ -6,13 +6,13 @@ use super::curve::okp_curve;
 
 use super::errors::OkpErrors;
 
-use crate::keys::Duplicate;
+use crate::key::material::Duplicate;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
 use super::okp_public_key::OkpPublicKey;
 
-use crate::keys::Ed25519PrivateKey;
+use crate::key::material::Ed25519PrivateKey;
 
 use super::super::classification::ClassificationErrors;
 

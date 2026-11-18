@@ -2,17 +2,17 @@ use crate::base64url;
 
 use super::RsaErrors;
 
-use crate::keys::RsaKeyErrors;
+use crate::key::material::RsaKeyErrors;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
 use super::read_public;
 
 use super::read_private;
 
-use crate::keys::RsaPublicKey;
+use crate::key::material::RsaPublicKey;
 
-use crate::keys::RsaPrivateKey;
+use crate::key::material::RsaPrivateKey;
 
 use super::RsaPrivateKeyMembers;
 

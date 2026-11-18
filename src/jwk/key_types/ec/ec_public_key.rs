@@ -18,7 +18,7 @@ use crate::jwk::key_types::Publishes;
 
 use crate::jwk::key_types::PublicMembers;
 
-use crate::keys::EcCurvePublicKey;
+use crate::key::material::EcCurvePublicKey;
 
 use super::super::classification::ClassificationErrors;
 

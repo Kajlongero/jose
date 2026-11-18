@@ -1,10 +1,10 @@
-use crate::keys::RsaPublicKey;
+use crate::key::material::RsaPublicKey;
 
-use crate::keys::RsaPrivateKey;
+use crate::key::material::RsaPrivateKey;
 
 use super::decoding;
 
-use crate::keys::RsaPrivateComponents;
+use crate::key::material::RsaPrivateComponents;
 
 use super::rsa_private_key_members::RsaPrivateKeyMembers;
 

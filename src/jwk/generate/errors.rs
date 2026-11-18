@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::jwk::members::KidErrors;
 
-use crate::keys::RsaKeyErrors;
+use crate::key::material::RsaKeyErrors;
 
 /// Why a key was not generated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -24,9 +24,9 @@ use crate::jwk::key_types::EcPrivateKey;
 
 use crate::jwk::key_types::AnyPrivateKey;
 
-use crate::keys::EcCurvePublicKey;
+use crate::key::material::EcCurvePublicKey;
 
-use crate::keys::EcCurvePrivateKey;
+use crate::key::material::EcCurvePrivateKey;
 
 use super::bound::Bound;
 

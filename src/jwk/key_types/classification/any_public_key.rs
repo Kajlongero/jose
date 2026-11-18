@@ -6,7 +6,7 @@ use super::super::ec::EcPublicKey;
 
 use super::super::okp::OkpPublicKey;
 
-use crate::keys::RsaPublicKey;
+use crate::key::material::RsaPublicKey;
 
 use super::super::rsa::read_public;
 

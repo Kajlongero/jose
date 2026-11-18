@@ -4,7 +4,7 @@ use crate::jwa::Curve;
 
 use super::OkpErrors;
 
-use crate::keys::Ed25519Errors;
+use crate::key::material::Ed25519Errors;
 
 use super::OkpPublicKey;
 

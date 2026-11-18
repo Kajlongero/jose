@@ -4,11 +4,11 @@ use crate::jwa::Curve;
 
 use crate::jwa::KeyType;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
-use crate::keys::Ed25519PublicKey;
+use crate::key::material::Ed25519PublicKey;
 
-use crate::keys::Ed25519PrivateKey;
+use crate::key::material::Ed25519PrivateKey;
 
 use super::super::public_members::Publishes;
 

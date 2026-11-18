@@ -1,6 +1,6 @@
 use crate::jwk::fit::Candidates;
 
-use crate::keys::Duplicate;
+use crate::key::material::Duplicate;
 
 use crate::jwk::key_types::Publishes;
 

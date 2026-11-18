@@ -10,7 +10,7 @@ use crate::jwa::Hs512;
 
 use crate::jwk::mode::Secret;
 
-use crate::keys::OctSecretKey;
+use crate::key::material::OctSecretKey;
 
 use super::generates::Generates;
 

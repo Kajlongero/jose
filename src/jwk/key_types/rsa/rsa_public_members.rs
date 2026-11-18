@@ -2,11 +2,11 @@ use crate::base64url;
 
 use crate::jwa::KeyType;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
-use crate::keys::RsaPublicKey;
+use crate::key::material::RsaPublicKey;
 
-use crate::keys::RsaPrivateKey;
+use crate::key::material::RsaPrivateKey;
 
 use super::super::public_members::Publishes;
 

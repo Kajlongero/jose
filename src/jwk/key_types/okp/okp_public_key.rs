@@ -10,7 +10,7 @@ use crate::jwk::key_types::Publishes;
 
 use crate::jwk::key_types::PublicMembers;
 
-use crate::keys::Ed25519PublicKey;
+use crate::key::material::Ed25519PublicKey;
 
 use super::super::classification::ClassificationErrors;
 

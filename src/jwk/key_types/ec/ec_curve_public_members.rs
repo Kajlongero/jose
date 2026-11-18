@@ -2,13 +2,13 @@ use crate::base64url;
 
 use crate::jwa::KeyType;
 
-use crate::keys::NamedCurve;
+use crate::key::material::NamedCurve;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
-use crate::keys::EcCurvePublicKey;
+use crate::key::material::EcCurvePublicKey;
 
-use crate::keys::EcCurvePrivateKey;
+use crate::key::material::EcCurvePrivateKey;
 
 use super::super::public_members::Publishes;
 

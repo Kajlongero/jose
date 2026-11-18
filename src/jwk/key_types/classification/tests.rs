@@ -18,9 +18,9 @@ use super::super::okp::OkpErrors;
 
 use super::super::oct::OctErrors;
 
-use crate::keys::Ed25519Errors;
+use crate::key::material::Ed25519Errors;
 
-use crate::keys::OctKeyErrors;
+use crate::key::material::OctKeyErrors;
 
 use super::AnyPublicKey;
 
@@ -437,7 +437,7 @@ mod rsa {
 
     use serde_json::json;
 
-    use crate::keys::RsaKeyErrors;
+    use crate::key::material::RsaKeyErrors;
 
     use super::*;
 

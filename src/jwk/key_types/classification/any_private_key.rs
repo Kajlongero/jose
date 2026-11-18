@@ -6,7 +6,7 @@ use super::super::ec::EcPrivateKey;
 
 use super::super::okp::OkpPrivateKey;
 
-use crate::keys::RsaPrivateKey;
+use crate::key::material::RsaPrivateKey;
 
 use super::super::rsa::read_private;
 
@@ -22,9 +22,9 @@ use super::errors::ClassificationErrors;
 
 use super::any_public_key::AnyPublicKey;
 
-use crate::keys::Duplicate;
+use crate::key::material::Duplicate;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
 use super::super::public_members::Publishes;
 

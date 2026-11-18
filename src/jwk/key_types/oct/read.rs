@@ -4,7 +4,7 @@ use crate::base64url;
 
 use super::errors::OctErrors;
 
-use crate::keys::OctSecretKey;
+use crate::key::material::OctSecretKey;
 
 use super::super::classification::ClassificationErrors;
 

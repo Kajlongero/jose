@@ -16,11 +16,11 @@ use super::errors::EcErrors;
 
 use super::ec_public_key::EcPublicKey;
 
-use crate::keys::Duplicate;
+use crate::key::material::Duplicate;
 
-use crate::keys::PublicSide;
+use crate::key::material::PublicSide;
 
-use crate::keys::EcCurvePrivateKey;
+use crate::key::material::EcCurvePrivateKey;
 
 use super::super::classification::ClassificationErrors;
 
