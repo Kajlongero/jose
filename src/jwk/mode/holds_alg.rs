@@ -11,7 +11,7 @@ use crate::key::Private;
 use crate::key::ClosedSet;
 
 /// The algorithm a key of this mode is bound to, `None` while it is [`Unbound`]. Apart from
-/// [`Holds`](crate::jwk::key::Holds), which says what material it keeps.
+/// [`JwkHolds`](crate::jwk::key::JwkHolds), which says what material it keeps.
 ///
 /// `pub` in a module that can't be named from outside the crate, as `ClosedSet`: a public
 /// `Jwk<M>` can be bound by it, and nobody else says what a mode is bound to.

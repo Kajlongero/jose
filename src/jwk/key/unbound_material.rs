@@ -9,7 +9,7 @@ use crate::jwk::key_types::PublicMembers;
 /// A key read and judged, bound to no algorithm yet: its material and the algorithms that may
 /// still take it. What it declared is not kept: it said all it had to when it narrowed them.
 ///
-/// `pub` for the same reason as [`Holds`](super::Holds). Without `Debug` on purpose: `K` may
+/// `pub` for the same reason as [`JwkHolds`](super::JwkHolds). Without `Debug` on purpose: `K` may
 /// hold a secret. `Clone` only where the material is, `Duplicate` where it is a secret.
 #[derive(Clone)]
 pub struct UnboundMaterial<K> {

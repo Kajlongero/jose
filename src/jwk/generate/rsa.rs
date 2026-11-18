@@ -2,9 +2,11 @@ use rsa::PrivateKey;
 
 use getrandom::SysRng;
 
+use crate::key::Key;
+
 use crate::jwk::key::Jwk;
 
-use crate::jwk::key::Holds;
+use crate::key::Holds;
 
 use crate::jwk::members::Kid;
 
@@ -47,7 +49,7 @@ where
 
         Ok(Self {
             kid: Some(kid),
-            held,
+            held: Key::from_held(held),
         })
     }
 }

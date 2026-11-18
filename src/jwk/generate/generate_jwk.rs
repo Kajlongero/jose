@@ -1,6 +1,10 @@
+use crate::key::Key;
+
 use crate::jwk::key::Jwk;
 
 use crate::jwk::members::Kid;
+
+use crate::jwk::key::JwkHolds;
 
 use super::generates::Generates;
 
@@ -8,7 +12,7 @@ use super::errors::GenerateErrors;
 
 impl<M> Jwk<M>
 where
-    M: Generates,
+    M: Generates + JwkHolds<Held = Key<M>>,
 {
     /// A new key for the algorithm of `M`, from the randomness of the operating system. Its
     /// `kid` is its thumbprint, or random for a secret, which has none; `with_kid` gives another.
@@ -45,7 +49,7 @@ where
 
         Ok(Self {
             kid: Some(kid),
-            held,
+            held: Key::from_held(held),
         })
     }
 }

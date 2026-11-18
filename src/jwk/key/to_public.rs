@@ -1,3 +1,5 @@
+use crate::key::Holds;
+
 use crate::key::Public;
 
 use crate::key::Private;
@@ -5,8 +7,6 @@ use crate::key::Private;
 use crate::key::material::PublicSide;
 
 use super::jwk::Jwk;
-
-use super::holds::Holds;
 
 impl<A> Jwk<Private<A>>
 where

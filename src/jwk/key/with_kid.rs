@@ -4,11 +4,11 @@ use crate::jwk::members::KidErrors;
 
 use super::jwk::Jwk;
 
-use super::holds::Holds;
+use super::jwk_holds::JwkHolds;
 
 impl<M> Jwk<M>
 where
-    M: Holds,
+    M: JwkHolds,
 {
     /// The same key with another `kid`, held to the rules of a read one. In the key and not in
     /// a token, so that the JWKS it is published in and the header of a token never differ.

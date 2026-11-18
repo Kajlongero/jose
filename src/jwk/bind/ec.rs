@@ -10,8 +10,6 @@ use crate::jwa::Es384;
 
 use crate::jwa::Es512;
 
-use crate::jwk::key::Holds;
-
 use crate::key::Public;
 
 use crate::key::Private;
@@ -30,10 +28,6 @@ use crate::key::material::EcCurvePrivateKey;
 
 use super::bound::Bound;
 
-impl Holds for Public<Es256> {
-    type Held = EcCurvePublicKey<NistP256>;
-}
-
 impl Bound for Public<Es256> {
     type From = AnyPublicKey;
 
@@ -44,10 +38,6 @@ impl Bound for Public<Es256> {
             _ => None,
         }
     }
-}
-
-impl Holds for Private<Es256> {
-    type Held = EcCurvePrivateKey<NistP256>;
 }
 
 impl Bound for Private<Es256> {
@@ -62,10 +52,6 @@ impl Bound for Private<Es256> {
     }
 }
 
-impl Holds for Public<Es384> {
-    type Held = EcCurvePublicKey<NistP384>;
-}
-
 impl Bound for Public<Es384> {
     type From = AnyPublicKey;
 
@@ -76,10 +62,6 @@ impl Bound for Public<Es384> {
             _ => None,
         }
     }
-}
-
-impl Holds for Private<Es384> {
-    type Held = EcCurvePrivateKey<NistP384>;
 }
 
 impl Bound for Private<Es384> {
@@ -94,10 +76,6 @@ impl Bound for Private<Es384> {
     }
 }
 
-impl Holds for Public<Es512> {
-    type Held = EcCurvePublicKey<NistP521>;
-}
-
 impl Bound for Public<Es512> {
     type From = AnyPublicKey;
 
@@ -108,10 +86,6 @@ impl Bound for Public<Es512> {
             _ => None,
         }
     }
-}
-
-impl Holds for Private<Es512> {
-    type Held = EcCurvePrivateKey<NistP521>;
 }
 
 impl Bound for Private<Es512> {

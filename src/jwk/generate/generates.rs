@@ -1,4 +1,4 @@
-use crate::jwk::key::Holds;
+use crate::key::Holds;
 
 use super::errors::GenerateErrors;
 

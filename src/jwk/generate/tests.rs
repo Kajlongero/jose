@@ -117,11 +117,11 @@ fn a_generated_secret_is_as_long_as_its_algorithm_asks_and_has_a_random_kid() {
 
     let hs512 = Jwk::<Secret<Hs512>>::generate().unwrap();
 
-    assert_eq!(Some(hs256.held.len()), Hs256::ALG.min_secret_len());
+    assert_eq!(Some(hs256.key().held().len()), Hs256::ALG.min_secret_len());
 
-    assert_eq!(Some(hs384.held.len()), Hs384::ALG.min_secret_len());
+    assert_eq!(Some(hs384.key().held().len()), Hs384::ALG.min_secret_len());
 
-    assert_eq!(Some(hs512.held.len()), Hs512::ALG.min_secret_len());
+    assert_eq!(Some(hs512.key().held().len()), Hs512::ALG.min_secret_len());
 
     // 16 random bytes, 22 characters of base64url.
     for kid in [hs256.kid(), hs384.kid(), hs512.kid()] {
@@ -132,7 +132,7 @@ fn a_generated_secret_is_as_long_as_its_algorithm_asks_and_has_a_random_kid() {
 
     assert_ne!(again.kid(), hs256.kid());
 
-    assert_ne!(again.held.secret(), hs256.held.secret());
+    assert_ne!(again.key().held().secret(), hs256.key().held().secret());
 }
 
 #[test]

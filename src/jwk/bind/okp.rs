@@ -1,7 +1,5 @@
 use crate::jwa::Ed25519;
 
-use crate::jwk::key::Holds;
-
 use crate::key::Public;
 
 use crate::key::Private;
@@ -20,10 +18,6 @@ use crate::key::material::Ed25519PrivateKey;
 
 use super::bound::Bound;
 
-impl Holds for Public<Ed25519> {
-    type Held = Ed25519PublicKey;
-}
-
 impl Bound for Public<Ed25519> {
     type From = AnyPublicKey;
 
@@ -34,10 +28,6 @@ impl Bound for Public<Ed25519> {
             _ => None,
         }
     }
-}
-
-impl Holds for Private<Ed25519> {
-    type Held = Ed25519PrivateKey;
 }
 
 impl Bound for Private<Ed25519> {

@@ -1,5 +1,3 @@
-use crate::jwk::key::Holds;
-
 use crate::key::Public;
 
 use crate::key::Private;
@@ -18,10 +16,6 @@ use super::bound::Bound;
 /// key bound to one holds what it holds bound to any other.
 macro_rules! rsa_bound {
     ($($alg:ident),+ $(,)?) => {$(
-        impl Holds for Public<crate::jwa::$alg> {
-            type Held = RsaPublicKey;
-        }
-
         impl Bound for Public<crate::jwa::$alg> {
             type From = AnyPublicKey;
 
@@ -32,10 +26,6 @@ macro_rules! rsa_bound {
                     _ => None,
                 }
             }
-        }
-
-        impl Holds for Private<crate::jwa::$alg> {
-            type Held = RsaPrivateKey;
         }
 
         impl Bound for Private<crate::jwa::$alg> {

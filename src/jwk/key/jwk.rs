@@ -2,7 +2,7 @@ use crate::jwk::members::Kid;
 
 use crate::key::material::Duplicate;
 
-use super::holds::Holds;
+use super::jwk_holds::JwkHolds;
 
 /// One JWK in a mode. `Jwk<Public>`, `Jwk<Private>` and `Jwk<Secret>` are read and judged, and
 /// bound to no algorithm.
@@ -21,7 +21,7 @@ use super::holds::Holds;
 /// Without `Debug` on purpose: a private or secret one holds a secret.
 pub struct Jwk<M>
 where
-    M: Holds,
+    M: JwkHolds,
 {
     pub(in crate::jwk) kid: Option<Kid>,
 
@@ -30,7 +30,7 @@ where
 
 impl<M> Jwk<M>
 where
-    M: Holds,
+    M: JwkHolds,
 {
     pub fn kid(&self) -> Option<&str> {
         self.kid.as_ref().map(Kid::as_str)
@@ -40,7 +40,7 @@ where
 /// Only where what it holds is public: a secret is copied by [`Jwk::duplicate`].
 impl<M> Clone for Jwk<M>
 where
-    M: Holds,
+    M: JwkHolds,
     M::Held: Clone,
 {
     fn clone(&self) -> Self {
@@ -53,7 +53,7 @@ where
 
 impl<M> Jwk<M>
 where
-    M: Holds,
+    M: JwkHolds,
     M::Held: Duplicate,
 {
     /// A copy of a private or secret key, asked for by name: nothing copies one without saying

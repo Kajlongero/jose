@@ -1,4 +1,4 @@
-use crate::jwk::key::Holds;
+use crate::key::Holds;
 
 /// A mode bound to an algorithm: what it takes from the material read unbound. Only the pairs
 /// that exist implement it, so `bind` to any other does not compile.

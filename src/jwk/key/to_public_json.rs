@@ -10,11 +10,11 @@ use crate::jwk::key_types::Publishes;
 
 use super::jwk::Jwk;
 
-use super::holds::Holds;
+use super::jwk_holds::JwkHolds;
 
 impl<M> Jwk<M>
 where
-    M: Holds + HoldsAlg,
+    M: JwkHolds + HoldsAlg,
     M::Held: Publishes,
 {
     /// The JWK of its public key, to publish: the public members of its family, its `kid` and,

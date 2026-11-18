@@ -18,6 +18,8 @@ use crate::jwa::Ps512;
 
 use crate::jwa::Ed25519;
 
+use crate::key::Key;
+
 use crate::jwk::key::Jwk;
 
 use crate::key::Private;
@@ -57,7 +59,7 @@ impl Jwk<Private> {
 
         Ok(Jwk {
             kid: self.kid,
-            held,
+            held: Key::from_held(held),
         })
     }
 

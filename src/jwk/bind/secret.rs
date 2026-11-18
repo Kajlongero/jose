@@ -4,6 +4,8 @@ use crate::jwa::Hs384;
 
 use crate::jwa::Hs512;
 
+use crate::key::Key;
+
 use crate::jwk::key::Jwk;
 
 use crate::key::Secret;
@@ -69,7 +71,7 @@ impl Jwk<Secret> {
 
         Ok(Jwk {
             kid: self.kid,
-            held,
+            held: Key::from_held(held),
         })
     }
 

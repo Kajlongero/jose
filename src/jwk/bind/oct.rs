@@ -4,8 +4,6 @@ use crate::jwa::Hs384;
 
 use crate::jwa::Hs512;
 
-use crate::jwk::key::Holds;
-
 use crate::key::Secret;
 
 use crate::key::material::OctSecretKey;
@@ -13,11 +11,6 @@ use crate::key::material::OctSecretKey;
 use crate::jwk::key_types::AnySecretKey;
 
 use super::bound::Bound;
-
-/// The whole secret, as for every HS: whether it is long enough was judged by its candidates.
-impl Holds for Secret<Hs256> {
-    type Held = OctSecretKey;
-}
 
 impl Bound for Secret<Hs256> {
     type From = AnySecretKey;
@@ -29,11 +22,6 @@ impl Bound for Secret<Hs256> {
     }
 }
 
-/// The whole secret, as for every HS: whether it is long enough was judged by its candidates.
-impl Holds for Secret<Hs384> {
-    type Held = OctSecretKey;
-}
-
 impl Bound for Secret<Hs384> {
     type From = AnySecretKey;
 
@@ -42,11 +30,6 @@ impl Bound for Secret<Hs384> {
 
         Some(key)
     }
-}
-
-/// The whole secret, as for every HS: whether it is long enough was judged by its candidates.
-impl Holds for Secret<Hs512> {
-    type Held = OctSecretKey;
 }
 
 impl Bound for Secret<Hs512> {

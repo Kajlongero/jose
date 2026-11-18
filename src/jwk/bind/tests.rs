@@ -75,7 +75,7 @@ fn an_ed25519_public_key_is_bound_with_its_kid() {
     assert_eq!(key.kid(), Some("1"));
 
     assert_eq!(
-        key.held.as_bytes(),
+        key.key().held().as_bytes(),
         &[
             0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7, 0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64,
             0x07, 0x3a, 0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25, 0xaf, 0x02, 0x1a, 0x68,
@@ -256,7 +256,7 @@ fn a_secret_long_enough_for_every_hs_is_bound_to_each() {
 
     let hs512 = jwk.bind::<Hs512>().unwrap();
 
-    for key in [&hs256.held, &hs384.held, &hs512.held] {
+    for key in [hs256.key().held(), hs384.key().held(), hs512.key().held()] {
         assert_eq!(key.len(), 64);
     }
 
@@ -343,24 +343,24 @@ fn every_rsa_key_of_the_testdata_is_bound_to_every_rsa_algorithm() {
             private
                 .duplicate()
                 .bind::<Rs256>()
-                .map(|key| key.held.public()),
+                .map(|key| key.key().held().public()),
             private
                 .duplicate()
                 .bind::<Rs384>()
-                .map(|key| key.held.public()),
+                .map(|key| key.key().held().public()),
             private
                 .duplicate()
                 .bind::<Rs512>()
-                .map(|key| key.held.public()),
+                .map(|key| key.key().held().public()),
             private
                 .duplicate()
                 .bind::<Ps256>()
-                .map(|key| key.held.public()),
+                .map(|key| key.key().held().public()),
             private
                 .duplicate()
                 .bind::<Ps384>()
-                .map(|key| key.held.public()),
-            private.bind::<Ps512>().map(|key| key.held.public()),
+                .map(|key| key.key().held().public()),
+            private.bind::<Ps512>().map(|key| key.key().held().public()),
         ];
 
         for public in bound {
@@ -368,12 +368,27 @@ fn every_rsa_key_of_the_testdata_is_bound_to_every_rsa_algorithm() {
         }
 
         let publics = [
-            public.clone().bind::<Rs256>().map(|key| key.held),
-            public.clone().bind::<Rs384>().map(|key| key.held),
-            public.clone().bind::<Rs512>().map(|key| key.held),
-            public.clone().bind::<Ps256>().map(|key| key.held),
-            public.clone().bind::<Ps384>().map(|key| key.held),
-            public.bind::<Ps512>().map(|key| key.held),
+            public
+                .clone()
+                .bind::<Rs256>()
+                .map(|key| key.key().held().clone()),
+            public
+                .clone()
+                .bind::<Rs384>()
+                .map(|key| key.key().held().clone()),
+            public
+                .clone()
+                .bind::<Rs512>()
+                .map(|key| key.key().held().clone()),
+            public
+                .clone()
+                .bind::<Ps256>()
+                .map(|key| key.key().held().clone()),
+            public
+                .clone()
+                .bind::<Ps384>()
+                .map(|key| key.key().held().clone()),
+            public.bind::<Ps512>().map(|key| key.key().held().clone()),
         ];
 
         for public in publics {
