@@ -12,7 +12,7 @@ use crate::jwk::mode::Private;
 
 use crate::jwk::thumbprint::Thumbprint;
 
-use crate::jwk::key_types::RsaPrivateKey;
+use crate::keys::RsaPrivateKey;
 
 use super::errors::GenerateErrors;
 

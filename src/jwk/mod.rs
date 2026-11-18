@@ -82,10 +82,14 @@ pub use key_types::ClassificationErrors;
 
 pub use key_types::OctErrors;
 
+pub use crate::keys::OctKeyErrors;
+
 pub use key_types::OkpErrors;
 
 pub use crate::keys::Ed25519Errors;
 
 pub use key_types::RsaErrors;
+
+pub use crate::keys::RsaKeyErrors;
 
 pub use decoding::JwkDecodingErrors;

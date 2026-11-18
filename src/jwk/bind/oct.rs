@@ -8,7 +8,7 @@ use crate::jwk::key::Holds;
 
 use crate::jwk::mode::Secret;
 
-use crate::jwk::key_types::OctSecretKey;
+use crate::keys::OctSecretKey;
 
 use crate::jwk::key_types::AnySecretKey;
 

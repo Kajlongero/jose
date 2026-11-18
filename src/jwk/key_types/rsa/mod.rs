@@ -1,14 +1,10 @@
+mod read;
+
 mod errors;
 
 mod decoding;
 
-mod key_rules;
-
-mod constants;
-
-mod rsa_public_key;
-
-mod rsa_private_key;
+mod rsa_public_members;
 
 mod rsa_private_key_members;
 
@@ -20,8 +16,8 @@ mod vectors;
 
 pub use errors::RsaErrors;
 
-pub(crate) use rsa_public_key::RsaPublicKey;
+pub(in crate::jwk) use read::read_public;
 
-pub(crate) use rsa_private_key::RsaPrivateKey;
+pub(in crate::jwk) use read::read_private;
 
 pub(in crate::jwk) use rsa_private_key_members::RsaPrivateKeyMembers;

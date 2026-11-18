@@ -6,7 +6,9 @@ use super::super::ec::EcPublicKey;
 
 use super::super::okp::OkpPublicKey;
 
-use super::super::rsa::RsaPublicKey;
+use crate::keys::RsaPublicKey;
+
+use super::super::rsa::read_public;
 
 use super::members::required;
 
@@ -74,7 +76,7 @@ impl AnyPublicKey {
 
                 nothing_left(&material)?;
 
-                Ok(Self::Rsa(RsaPublicKey::read(&n, &e)?))
+                Ok(Self::Rsa(read_public(&n, &e)?))
             }
 
             KeyType::Oct => Err(ClassificationErrors::NoPublicSide),

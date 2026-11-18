@@ -2,7 +2,9 @@ use crate::jwa::KeyType;
 
 use crate::jwk::raw::KeyMembers;
 
-use super::super::oct::OctSecretKey;
+use crate::keys::OctSecretKey;
+
+use super::super::oct::read_secret;
 
 use super::members::required;
 
@@ -31,7 +33,7 @@ impl AnySecretKey {
 
                 nothing_left(&material)?;
 
-                Ok(Self::Oct(OctSecretKey::read(&k)?))
+                Ok(Self::Oct(read_secret(&k)?))
             }
 
             KeyType::Akp => Err(ClassificationErrors::UnsupportedKty),

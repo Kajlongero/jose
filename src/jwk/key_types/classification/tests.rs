@@ -20,6 +20,8 @@ use super::super::oct::OctErrors;
 
 use crate::keys::Ed25519Errors;
 
+use crate::keys::OctKeyErrors;
+
 use super::AnyPublicKey;
 
 use super::AnyPrivateKey;
@@ -246,7 +248,7 @@ fn an_oct_key_has_k_and_nothing_else() {
 
     assert_eq!(
         refused_secret(with(oct_secret(), "k", json!(""))),
-        ClassificationErrors::Oct(OctErrors::Empty)
+        ClassificationErrors::OctKey(OctKeyErrors::Empty)
     );
 
     assert_eq!(
@@ -435,7 +437,7 @@ mod rsa {
 
     use serde_json::json;
 
-    use super::super::super::rsa::RsaErrors;
+    use crate::keys::RsaKeyErrors;
 
     use super::*;
 
@@ -522,7 +524,7 @@ mod rsa {
     fn what_rsa_refuses_comes_through() {
         assert_eq!(
             refused_public(with(rsa_public(), "e", json!("Aw"))),
-            ClassificationErrors::Rsa(RsaErrors::UnsupportedExponent)
+            ClassificationErrors::RsaKey(RsaKeyErrors::UnsupportedExponent)
         );
     }
 

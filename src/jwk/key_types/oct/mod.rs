@@ -1,10 +1,10 @@
-mod errors;
+mod read;
 
-mod oct_secret_key;
+mod errors;
 
 #[cfg(test)]
 mod tests;
 
 pub use errors::OctErrors;
 
-pub(crate) use oct_secret_key::OctSecretKey;
+pub(in crate::jwk) use read::read_secret;

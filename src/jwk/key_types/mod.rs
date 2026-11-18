@@ -24,15 +24,9 @@ pub(crate) use ec::EcPublicKey;
 
 pub(crate) use okp::OkpPublicKey;
 
-pub(crate) use rsa::RsaPublicKey;
-
 pub(crate) use ec::EcPrivateKey;
 
-pub(crate) use oct::OctSecretKey;
-
 pub(crate) use okp::OkpPrivateKey;
-
-pub(crate) use rsa::RsaPrivateKey;
 
 pub(in crate::jwk) use rsa::RsaPrivateKeyMembers;
 

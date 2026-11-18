@@ -9,9 +9,11 @@ use crate::keys::Duplicate;
 
 use crate::keys::PublicSide;
 
-use super::RsaPublicKey;
+use super::read_public;
 
-use super::RsaPrivateKey;
+use super::read_private;
+
+use crate::keys::RsaPrivateKey;
 
 use super::RsaPrivateKeyMembers;
 
@@ -37,7 +39,7 @@ fn keys(source: &str) -> Vec<Value> {
 }
 
 fn read(key: &Value) -> RsaPrivateKey {
-    let read = RsaPrivateKey::read(RsaPrivateKeyMembers {
+    let read = read_private(RsaPrivateKeyMembers {
         n: member(key, "n"),
         e: member(key, "e"),
         d: member(key, "d"),
@@ -59,7 +61,7 @@ fn every_key_is_read_with_its_public_key(source: &str) {
     for key in keys(source) {
         let private = read(&key);
 
-        let public = RsaPublicKey::read(member(&key, "n"), member(&key, "e")).unwrap();
+        let public = read_public(member(&key, "n"), member(&key, "e")).unwrap();
 
         assert_eq!(private.public(), public);
 

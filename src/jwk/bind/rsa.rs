@@ -8,9 +8,9 @@ use crate::jwk::key_types::AnyPublicKey;
 
 use crate::jwk::key_types::AnyPrivateKey;
 
-use crate::jwk::key_types::RsaPublicKey;
+use crate::keys::RsaPublicKey;
 
-use crate::jwk::key_types::RsaPrivateKey;
+use crate::keys::RsaPrivateKey;
 
 use super::bound::Bound;
 

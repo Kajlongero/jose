@@ -12,6 +12,10 @@ use crate::keys::Ed25519Errors;
 
 use crate::keys::EcCurveErrors;
 
+use crate::keys::OctKeyErrors;
+
+use crate::keys::RsaKeyErrors;
+
 /// Why one JWK was refused while its `kty` and members were being matched to a family, or while
 /// that family read them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,7 +56,13 @@ pub enum ClassificationErrors {
 
     Oct(OctErrors),
 
+    /// What the secret of an oct JWK is, once `k` was read.
+    OctKey(OctKeyErrors),
+
     Rsa(RsaErrors),
+
+    /// What the key of an RSA JWK is, once its members were read.
+    RsaKey(RsaKeyErrors),
 }
 
 impl From<EcErrors> for ClassificationErrors {
@@ -85,9 +95,21 @@ impl From<OctErrors> for ClassificationErrors {
     }
 }
 
+impl From<OctKeyErrors> for ClassificationErrors {
+    fn from(error: OctKeyErrors) -> Self {
+        Self::OctKey(error)
+    }
+}
+
 impl From<RsaErrors> for ClassificationErrors {
     fn from(error: RsaErrors) -> Self {
         Self::Rsa(error)
+    }
+}
+
+impl From<RsaKeyErrors> for ClassificationErrors {
+    fn from(error: RsaKeyErrors) -> Self {
+        Self::RsaKey(error)
     }
 }
 
@@ -120,7 +142,11 @@ impl fmt::Display for ClassificationErrors {
 
             Self::Oct(error) => error.fmt(f),
 
+            Self::OctKey(error) => error.fmt(f),
+
             Self::Rsa(error) => error.fmt(f),
+
+            Self::RsaKey(error) => error.fmt(f),
         }
     }
 }

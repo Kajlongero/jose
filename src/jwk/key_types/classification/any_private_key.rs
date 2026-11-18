@@ -6,7 +6,9 @@ use super::super::ec::EcPrivateKey;
 
 use super::super::okp::OkpPrivateKey;
 
-use super::super::rsa::RsaPrivateKey;
+use crate::keys::RsaPrivateKey;
+
+use super::super::rsa::read_private;
 
 use super::super::rsa::RsaPrivateKeyMembers;
 
@@ -90,7 +92,7 @@ impl AnyPrivateKey {
 
                 nothing_left(&material)?;
 
-                Ok(Self::Rsa(RsaPrivateKey::read(RsaPrivateKeyMembers {
+                Ok(Self::Rsa(read_private(RsaPrivateKeyMembers {
                     n: &n,
                     e: &e,
                     d: &d,

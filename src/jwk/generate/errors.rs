@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::jwk::members::KidErrors;
 
-use crate::jwk::key_types::RsaErrors;
+use crate::keys::RsaKeyErrors;
 
 /// Why a key was not generated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,7 +15,7 @@ pub enum GenerateErrors {
 
     /// The RSA backend generated a key the rules of a read one refuse. Refused rather than
     /// assumed to pass.
-    Rsa(RsaErrors),
+    Rsa(RsaKeyErrors),
 
     /// The `kid` it was given is not one a JWK may have.
     Kid(KidErrors),
@@ -34,8 +34,8 @@ pub enum GenerateErrors {
     NotRsa,
 }
 
-impl From<RsaErrors> for GenerateErrors {
-    fn from(error: RsaErrors) -> Self {
+impl From<RsaKeyErrors> for GenerateErrors {
+    fn from(error: RsaKeyErrors) -> Self {
         Self::Rsa(error)
     }
 }
