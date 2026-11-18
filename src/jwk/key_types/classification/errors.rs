@@ -10,6 +10,8 @@ use super::super::rsa::RsaErrors;
 
 use crate::keys::Ed25519Errors;
 
+use crate::keys::EcCurveErrors;
+
 /// Why one JWK was refused while its `kty` and members were being matched to a family, or while
 /// that family read them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,6 +42,9 @@ pub enum ClassificationErrors {
 
     Ec(EcErrors),
 
+    /// What the key of an EC JWK is, once its members were read.
+    EcCurve(EcCurveErrors),
+
     Okp(OkpErrors),
 
     /// What the key of an OKP JWK on Ed25519 is, once its members were read.
@@ -53,6 +58,12 @@ pub enum ClassificationErrors {
 impl From<EcErrors> for ClassificationErrors {
     fn from(error: EcErrors) -> Self {
         Self::Ec(error)
+    }
+}
+
+impl From<EcCurveErrors> for ClassificationErrors {
+    fn from(error: EcCurveErrors) -> Self {
+        Self::EcCurve(error)
     }
 }
 
@@ -100,6 +111,8 @@ impl fmt::Display for ClassificationErrors {
             Self::SecretMember(name) => write!(f, "{name} is secret, in a key read as public"),
 
             Self::Ec(error) => error.fmt(f),
+
+            Self::EcCurve(error) => error.fmt(f),
 
             Self::Okp(error) => error.fmt(f),
 

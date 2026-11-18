@@ -2,23 +2,17 @@ use elliptic_curve::PublicKey;
 
 use elliptic_curve::SecretKey;
 
+use elliptic_curve::FieldBytes;
+
 use elliptic_curve::CurveArithmetic;
 
-use super::errors::EcErrors;
+use super::errors::EcCurveErrors;
 
-use super::coordinates::key_pair;
+use super::super::duplicate::Duplicate;
 
-use super::named_curve::NamedCurve;
-
-use crate::jwk::key_types::Publishes;
-
-use crate::jwk::key_types::PublicMembers;
+use super::super::public_side::PublicSide;
 
 use super::ec_curve_public_key::EcCurvePublicKey;
-
-use crate::keys::Duplicate;
-
-use crate::keys::PublicSide;
 
 /// A private key of curve `C` with its public key, `public` checked to be the one of `d`: what a
 /// key bound to the algorithm of `C` signs with. Both share `C`, so they can't be of different
@@ -39,11 +33,24 @@ impl<C> EcCurvePrivateKey<C>
 where
     C: CurveArithmetic,
 {
-    /// `x`, `y` and `d` as they came in the JWK.
-    pub(super) fn read(x: &str, y: &str, d: &str) -> Result<Self, EcErrors> {
-        let (d, public) = key_pair::<C>(x, y, d)?;
+    /// A scalar with the point it came with, refused unless the scalar is from 1 to the order
+    /// minus 1, the point is on the curve, and the point is the public key of the scalar.
+    pub(crate) fn from_bytes(
+        x: &FieldBytes<C>,
+        y: &FieldBytes<C>,
+        d: &FieldBytes<C>,
+    ) -> Result<Self, EcCurveErrors> {
+        let public = EcCurvePublicKey::<C>::from_coordinates(x, y)?;
 
-        Ok(Self { d, public })
+        let d = SecretKey::<C>::from_bytes(d).map_err(|_| EcCurveErrors::InvalidSecret)?;
+
+        let key = Self::from_secret(d);
+
+        if key.public() != public {
+            return Err(EcCurveErrors::KeyMismatch);
+        }
+
+        Ok(key)
     }
 
     /// A key from a secret the backend generated: its public key derived from it.
@@ -75,15 +82,5 @@ where
 
     fn public(&self) -> EcCurvePublicKey<C> {
         EcCurvePublicKey::from_backend(self.public)
-    }
-}
-
-/// The members of its public key.
-impl<C> Publishes for EcCurvePrivateKey<C>
-where
-    C: NamedCurve,
-{
-    fn public_members(&self) -> PublicMembers {
-        self.public().public_members()
     }
 }

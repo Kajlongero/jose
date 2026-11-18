@@ -22,7 +22,7 @@ use crate::jwk::mode::Private;
 
 use crate::jwk::thumbprint::Thumbprint;
 
-use crate::jwk::key_types::EcCurvePrivateKey;
+use crate::keys::EcCurvePrivateKey;
 
 use super::generates::Generates;
 

@@ -76,6 +76,8 @@ pub use members::KeyUseErrors;
 
 pub use key_types::EcErrors;
 
+pub use crate::keys::EcCurveErrors;
+
 pub use key_types::ClassificationErrors;
 
 pub use key_types::OctErrors;
