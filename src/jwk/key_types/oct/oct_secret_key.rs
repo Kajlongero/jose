@@ -4,7 +4,7 @@ use crate::base64url;
 
 use super::errors::OctErrors;
 
-use super::super::duplicate::Duplicate;
+use crate::keys::Duplicate;
 
 /// The secret of an oct JWK (RFC 7518 §6.4): `k`, decoded. Any bytes but none are a key; whether
 /// they are enough for an algorithm is judged with the algorithm.

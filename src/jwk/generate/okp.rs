@@ -6,7 +6,7 @@ use crate::jwk::mode::Private;
 
 use crate::jwk::thumbprint::Thumbprint;
 
-use crate::jwk::key_types::Ed25519PrivateKey;
+use crate::keys::Ed25519PrivateKey;
 
 use super::generates::Generates;
 

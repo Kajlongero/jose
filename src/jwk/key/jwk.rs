@@ -1,6 +1,6 @@
 use crate::jwk::members::Kid;
 
-use crate::jwk::key_types::Duplicate;
+use crate::keys::Duplicate;
 
 use super::holds::Holds;
 

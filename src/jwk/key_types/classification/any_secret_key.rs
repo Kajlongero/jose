@@ -12,7 +12,7 @@ use super::members::nothing_left;
 
 use super::errors::ClassificationErrors;
 
-use super::super::duplicate::Duplicate;
+use crate::keys::Duplicate;
 
 /// A key read as secret: a symmetric one, the whole key in one member. Only `oct` in JOSE.
 pub enum AnySecretKey {

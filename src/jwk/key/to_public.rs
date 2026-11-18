@@ -2,7 +2,7 @@ use crate::jwk::mode::Public;
 
 use crate::jwk::mode::Private;
 
-use crate::jwk::key_types::PublicSide;
+use crate::keys::PublicSide;
 
 use super::jwk::Jwk;
 

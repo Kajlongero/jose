@@ -20,9 +20,9 @@ use super::errors::ClassificationErrors;
 
 use super::any_public_key::AnyPublicKey;
 
-use super::super::duplicate::Duplicate;
+use crate::keys::Duplicate;
 
-use super::super::public_side::PublicSide;
+use crate::keys::PublicSide;
 
 use super::super::public_members::Publishes;
 

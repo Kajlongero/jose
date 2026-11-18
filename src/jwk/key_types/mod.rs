@@ -6,10 +6,6 @@ mod okp;
 
 mod rsa;
 
-mod duplicate;
-
-mod public_side;
-
 mod public_members;
 
 mod classification;
@@ -40,17 +36,9 @@ pub(crate) use oct::OctSecretKey;
 
 pub(crate) use okp::OkpPrivateKey;
 
-pub(crate) use okp::Ed25519PublicKey;
-
-pub(crate) use okp::Ed25519PrivateKey;
-
 pub(crate) use rsa::RsaPrivateKey;
 
 pub(in crate::jwk) use rsa::RsaPrivateKeyMembers;
-
-pub(crate) use duplicate::Duplicate;
-
-pub(crate) use public_side::PublicSide;
 
 pub(crate) use public_members::Publishes;
 

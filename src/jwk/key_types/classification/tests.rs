@@ -18,6 +18,8 @@ use super::super::okp::OkpErrors;
 
 use super::super::oct::OctErrors;
 
+use crate::keys::Ed25519Errors;
+
 use super::AnyPublicKey;
 
 use super::AnyPrivateKey;
@@ -389,7 +391,7 @@ fn what_the_family_refuses_comes_through() {
 
     assert_eq!(
         refused_private(with(okp_private(), "d", json!(EC_D))),
-        ClassificationErrors::Okp(OkpErrors::KeyMismatch)
+        ClassificationErrors::Ed25519(Ed25519Errors::KeyMismatch)
     );
 }
 

@@ -12,9 +12,9 @@ use super::errors::EcErrors;
 
 use super::ec_public_key::EcPublicKey;
 
-use super::super::duplicate::Duplicate;
+use crate::keys::Duplicate;
 
-use super::super::public_side::PublicSide;
+use crate::keys::PublicSide;
 
 use super::ec_curve_private_key::EcCurvePrivateKey;
 

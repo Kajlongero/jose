@@ -5,9 +5,9 @@
 
 use serde_json::Value;
 
-use super::super::duplicate::Duplicate;
+use crate::keys::Duplicate;
 
-use super::super::public_side::PublicSide;
+use crate::keys::PublicSide;
 
 use super::RsaPublicKey;
 

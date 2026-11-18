@@ -6,7 +6,7 @@ use crate::base64url;
 
 use super::RsaErrors;
 
-use super::super::public_side::PublicSide;
+use crate::keys::PublicSide;
 
 use super::RsaPublicKey;
 

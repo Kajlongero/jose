@@ -4,7 +4,7 @@
 
 use serde_json::Value;
 
-use super::super::duplicate::Duplicate;
+use crate::keys::Duplicate;
 
 use super::EcPublicKey;
 

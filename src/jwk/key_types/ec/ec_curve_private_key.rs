@@ -16,9 +16,9 @@ use crate::jwk::key_types::PublicMembers;
 
 use super::ec_curve_public_key::EcCurvePublicKey;
 
-use super::super::duplicate::Duplicate;
+use crate::keys::Duplicate;
 
-use super::super::public_side::PublicSide;
+use crate::keys::PublicSide;
 
 /// A private key of curve `C` with its public key, `public` checked to be the one of `d`: what a
 /// key bound to the algorithm of `C` signs with. Both share `C`, so they can't be of different

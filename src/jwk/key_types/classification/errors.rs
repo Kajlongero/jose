@@ -8,6 +8,8 @@ use super::super::oct::OctErrors;
 
 use super::super::rsa::RsaErrors;
 
+use crate::keys::Ed25519Errors;
+
 /// Why one JWK was refused while its `kty` and members were being matched to a family, or while
 /// that family read them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,6 +42,9 @@ pub enum ClassificationErrors {
 
     Okp(OkpErrors),
 
+    /// What the key of an OKP JWK on Ed25519 is, once its members were read.
+    Ed25519(Ed25519Errors),
+
     Oct(OctErrors),
 
     Rsa(RsaErrors),
@@ -54,6 +59,12 @@ impl From<EcErrors> for ClassificationErrors {
 impl From<OkpErrors> for ClassificationErrors {
     fn from(error: OkpErrors) -> Self {
         Self::Okp(error)
+    }
+}
+
+impl From<Ed25519Errors> for ClassificationErrors {
+    fn from(error: Ed25519Errors) -> Self {
+        Self::Ed25519(error)
     }
 }
 
@@ -91,6 +102,8 @@ impl fmt::Display for ClassificationErrors {
             Self::Ec(error) => error.fmt(f),
 
             Self::Okp(error) => error.fmt(f),
+
+            Self::Ed25519(error) => error.fmt(f),
 
             Self::Oct(error) => error.fmt(f),
 

@@ -2,13 +2,7 @@ use ed25519_dalek::SigningKey;
 
 use ed25519_dalek::VerifyingKey;
 
-use super::ed25519;
-
-use super::errors::OkpErrors;
-
-use crate::jwk::key_types::Publishes;
-
-use crate::jwk::key_types::PublicMembers;
+use super::errors::Ed25519Errors;
 
 use super::super::duplicate::Duplicate;
 
@@ -28,11 +22,18 @@ pub struct Ed25519PrivateKey {
 }
 
 impl Ed25519PrivateKey {
-    /// `x` and `d` as they came in the JWK.
-    pub(super) fn read(x: &str, d: &str) -> Result<Self, OkpErrors> {
-        let (d, public) = ed25519::key_pair(x, d)?;
+    /// A seed with the public key it came with, refused unless that public key is one a real
+    /// signer could have and the one of the seed.
+    pub(crate) fn from_bytes(public: &[u8; 32], seed: &[u8; 32]) -> Result<Self, Ed25519Errors> {
+        let public = Ed25519PublicKey::from_bytes(public)?;
 
-        Ok(Self { d, public })
+        let key = Self::from_seed(seed);
+
+        if key.public.as_bytes() != public.as_bytes() {
+            return Err(Ed25519Errors::KeyMismatch);
+        }
+
+        Ok(key)
     }
 
     /// A key from a seed: any 32 bytes are one (RFC 8032 §5.1.5).
@@ -60,12 +61,5 @@ impl PublicSide for Ed25519PrivateKey {
 
     fn public(&self) -> Ed25519PublicKey {
         Ed25519PublicKey::from_backend(self.public)
-    }
-}
-
-/// The members of its public key.
-impl Publishes for Ed25519PrivateKey {
-    fn public_members(&self) -> PublicMembers {
-        self.public().public_members()
     }
 }
