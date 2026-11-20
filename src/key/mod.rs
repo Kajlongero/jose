@@ -18,6 +18,8 @@ pub use mode::Private;
 
 pub use mode::Unbound;
 
+pub use generate::RsaModulus;
+
 pub use generate::GenerateErrors;
 
 pub(crate) use typed::Holds;

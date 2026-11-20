@@ -28,7 +28,7 @@ use crate::jwk::bind::AnyBoundPrivate;
 
 use super::errors::GenerateErrors;
 
-use super::rsa_modulus::RsaModulus;
+use crate::key::RsaModulus;
 
 impl Jwk<Private> {
     /// A new key for the algorithm the caller expects, chosen at run time from its configuration,

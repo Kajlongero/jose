@@ -1,4 +1,4 @@
-/// The size of a generated RSA key: only one a key read from a JWK may have (2048 to 4096 bits),
+/// The size of a generated RSA key: only one the rules of a key read take (2048 to 4096 bits),
 /// so this library never generates a key it would then refuse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RsaModulus {

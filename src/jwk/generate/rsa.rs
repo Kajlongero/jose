@@ -18,7 +18,7 @@ use crate::key::material::RsaPrivateKey;
 
 use super::errors::GenerateErrors;
 
-use super::rsa_modulus::RsaModulus;
+use crate::key::RsaModulus;
 
 impl<A> Jwk<Private<A>>
 where
@@ -34,7 +34,7 @@ where
     ///
     /// use kauthnz_jose::key::Private;
     ///
-    /// use kauthnz_jose::jwk::RsaModulus;
+    /// use kauthnz_jose::key::RsaModulus;
     ///
     /// let signer = Jwk::<Private<Rs256>>::generate_rsa(RsaModulus::Bits3072)?;
     /// # Ok::<(), kauthnz_jose::jwk::GenerateErrors>(())

@@ -10,6 +10,8 @@ use crate::jwa::Hs384;
 
 use crate::jwa::Hs512;
 
+use crate::jwa::Rs256;
+
 use crate::jwa::Ed25519;
 
 use super::super::Key;
@@ -17,6 +19,8 @@ use super::super::Key;
 use super::super::Secret;
 
 use super::super::Private;
+
+use super::super::RsaModulus;
 
 use crate::jwa::TypedSigningAlgorithm;
 
@@ -69,4 +73,11 @@ fn two_generated_secrets_are_two_secrets() {
     let second = Key::<Secret<Hs256>>::generate().unwrap();
 
     assert_ne!(first.held().secret(), second.held().secret());
+}
+
+#[test]
+fn a_generated_rsa_key_is_of_its_size() {
+    let key = Key::<Private<Rs256>>::generate_rsa(RsaModulus::Bits2048).unwrap();
+
+    assert_eq!(key.public().held().n().len() * 8, 2048);
 }

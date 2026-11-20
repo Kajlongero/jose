@@ -38,7 +38,7 @@ use crate::jwk::key_types::Publishes;
 
 use crate::jwa::TypedSigningAlgorithm;
 
-use super::RsaModulus;
+use crate::key::RsaModulus;
 
 use super::GenerateErrors;
 
