@@ -1,7 +1,3 @@
-use rsa::PrivateKey;
-
-use getrandom::SysRng;
-
 use crate::key::Key;
 
 use crate::jwk::key::Jwk;
@@ -40,16 +36,13 @@ where
     /// # Ok::<(), kauthnz_jose::jwk::GenerateErrors>(())
     /// ```
     pub fn generate_rsa(modulus: RsaModulus) -> Result<Self, GenerateErrors> {
-        let key =
-            PrivateKey::new(&mut SysRng, modulus.bits()).map_err(|_| GenerateErrors::RsaBackend)?;
+        let key = Key::generate_rsa(modulus)?;
 
-        let held = RsaPrivateKey::generated(key)?;
-
-        let kid = Kid::read(Thumbprint::of(&held).to_string())?;
+        let kid = Kid::read(Thumbprint::of(&key).to_string())?;
 
         Ok(Self {
             kid: Some(kid),
-            held: Key::from_held(held),
+            held: key,
         })
     }
 }

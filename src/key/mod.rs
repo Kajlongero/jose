@@ -24,4 +24,6 @@ pub use generate::GenerateErrors;
 
 pub(crate) use typed::Holds;
 
+pub(crate) use generate::Generates;
+
 pub(crate) use mode::ClosedSet;

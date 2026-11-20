@@ -1,21 +1,25 @@
 use crate::key::Key;
 
+use crate::key::Private;
+
 use crate::jwk::key::Jwk;
+
+use crate::key::Generates;
 
 use crate::jwk::members::Kid;
 
-use crate::jwk::key::JwkHolds;
-
-use super::generates::Generates;
-
 use super::errors::GenerateErrors;
 
-impl<M> Jwk<M>
+use crate::jwk::key_types::Publishes;
+
+use crate::jwk::thumbprint::Thumbprint;
+
+impl<A> Jwk<Private<A>>
 where
-    M: Generates + JwkHolds<Held = Key<M>>,
+    Private<A>: Generates,
+    Key<Private<A>>: Publishes,
 {
-    /// A new key for the algorithm of `M`, from the randomness of the operating system. Its
-    /// `kid` is its thumbprint, or random for a secret, which has none; `with_kid` gives another.
+    /// A new [`Key`] for `A`, its `kid` its thumbprint (RFC 7638); `with_kid` gives another.
     ///
     /// ```
     /// use kauthnz_jose::jwa::Es256;
@@ -43,13 +47,13 @@ where
     /// # Ok::<(), kauthnz_jose::jwk::GenerateErrors>(())
     /// ```
     pub fn generate() -> Result<Self, GenerateErrors> {
-        let held = M::material()?;
+        let key = Key::generate()?;
 
-        let kid = Kid::read(M::kid(&held)?)?;
+        let kid = Kid::read(Thumbprint::of(&key).to_string())?;
 
         Ok(Self {
             kid: Some(kid),
-            held: Key::from_held(held),
+            held: key,
         })
     }
 }
