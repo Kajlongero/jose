@@ -16,6 +16,8 @@ use crate::jwk::key::UnboundMaterial;
 
 use crate::jwa::TypedSigningAlgorithm;
 
+use crate::key::material::OctSecretKey;
+
 use crate::jwk::key_types::AnySecretKey;
 
 use super::bound::Bound;
@@ -58,7 +60,7 @@ impl Jwk<Secret> {
     pub fn bind<A>(self) -> Result<Jwk<Secret<A>>, BindErrors>
     where
         A: TypedSigningAlgorithm,
-        Secret<A>: Bound<From = AnySecretKey>,
+        Secret<A>: Bound<From = AnySecretKey, Held = OctSecretKey>,
     {
         let UnboundMaterial {
             material,
@@ -69,9 +71,11 @@ impl Jwk<Secret> {
 
         let held = Secret::<A>::take(material).ok_or(BindErrors::MaterialAndCandidates)?;
 
+        let key = Key::from_secret(held).map_err(|_| BindErrors::MaterialAndCandidates)?;
+
         Ok(Jwk {
             kid: self.kid,
-            held: Key::from_held(held),
+            held: key,
         })
     }
 

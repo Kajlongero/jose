@@ -6,6 +6,8 @@ pub(crate) mod material;
 
 pub use typed::Key;
 
+pub use typed::KeyErrors;
+
 pub use mode::Public;
 
 pub use mode::Secret;
