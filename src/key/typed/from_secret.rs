@@ -76,6 +76,6 @@ where
             return Err(KeyErrors::SecretTooShort);
         }
 
-        Ok(Key::from_held(secret))
+        Ok(Key { held: secret })
     }
 }

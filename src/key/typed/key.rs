@@ -2,6 +2,8 @@ use std::fmt;
 
 use super::holds::Holds;
 
+use super::super::mode::Asymmetric;
+
 use super::super::material::Duplicate;
 
 /// A key bound to an algorithm, whatever it was written in: what signs and verifies.
@@ -23,18 +25,26 @@ pub struct Key<M>
 where
     M: Holds,
 {
-    held: M::Held,
+    /// Built whole only in this folder: by `from_held` for a key pair, by the door of a secret.
+    pub(super) held: M::Held,
+}
+
+impl<M> Key<M>
+where
+    M: Holds + Asymmetric,
+{
+    /// Material already judged for this mode, by whatever read or generated it: its type says
+    /// all the algorithm asks. Not a secret, whose length it doesn't, so it goes through
+    /// [`Key::from_secret`].
+    pub(crate) fn from_held(held: M::Held) -> Self {
+        Self { held }
+    }
 }
 
 impl<M> Key<M>
 where
     M: Holds,
 {
-    /// Material already judged for this mode, by whatever read or generated it.
-    pub(crate) fn from_held(held: M::Held) -> Self {
-        Self { held }
-    }
-
     pub(crate) fn held(&self) -> &M::Held {
         &self.held
     }
