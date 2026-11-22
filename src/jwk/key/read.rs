@@ -40,6 +40,7 @@ impl Jwk<Public> {
 
         Ok(Self {
             kid: common.kid,
+            key_ops: common.metadata.key_ops().cloned(),
             held: UnboundMaterial {
                 material: public_material,
                 candidates,
@@ -59,6 +60,7 @@ impl Jwk<Private> {
 
         Ok(Self {
             kid: common.kid,
+            key_ops: common.metadata.key_ops().cloned(),
             held: UnboundMaterial {
                 material: private_material,
                 candidates,
@@ -77,11 +79,13 @@ impl Jwk<Secret> {
         let candidates = Candidates::of_secret(&secret_material, &common.metadata)?;
 
         Ok(Self {
-            kid: common.kid,
             held: UnboundMaterial {
                 material: secret_material,
                 candidates,
             },
+
+            kid: common.kid,
+            key_ops: common.metadata.key_ops().cloned(),
         })
     }
 }

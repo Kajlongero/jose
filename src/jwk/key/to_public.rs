@@ -50,8 +50,10 @@ where
     /// ```
     pub fn public(&self) -> Jwk<Public<A>> {
         Jwk {
-            kid: self.kid.clone(),
             held: self.held.public(),
+
+            kid: self.kid.clone(),
+            key_ops: None,
         }
     }
 }

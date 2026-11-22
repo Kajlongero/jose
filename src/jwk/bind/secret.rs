@@ -74,8 +74,10 @@ impl Jwk<Secret> {
         let key = Key::from_secret(held).map_err(|_| BindErrors::MaterialAndCandidates)?;
 
         Ok(Jwk {
-            kid: self.kid,
             held: key,
+
+            kid: self.kid,
+            key_ops: self.key_ops,
         })
     }
 

@@ -4,6 +4,8 @@ use serde_json::json;
 
 use crate::jwa::Es256;
 
+use crate::jwa::Hs256;
+
 use crate::jwa::Algorithm;
 
 use crate::jwa::SigningAlgorithm as Sig;
@@ -19,6 +21,8 @@ use crate::key::Private;
 use crate::jwk::fit::FitErrors;
 
 use crate::jwk::members::KeyAlg;
+
+use crate::jwk::members::KeyOp;
 
 use crate::jwk::raw::RawJwkErrors;
 
@@ -378,4 +382,25 @@ fn what_is_published_is_read_back_as_the_same_key() {
     assert_eq!(read.thumbprint(), signer.thumbprint());
 
     assert_eq!(read.held.candidates.algs(), [sig(Sig::Es256)]);
+}
+
+#[test]
+fn what_a_key_was_declared_to_do_is_kept_after_it_is_read_and_bound() {
+    let jwk = Jwk::read_secret(
+        br#"{"kty": "oct", "key_ops": ["verify"],
+            "k": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"}"#,
+    )
+    .unwrap();
+
+    assert_eq!(
+        jwk.key_ops.as_ref().map(|ops| ops.ops()),
+        Some(&[KeyOp::Verify][..])
+    );
+
+    let bound = jwk.bind::<Hs256>().unwrap();
+
+    assert_eq!(
+        bound.key_ops.as_ref().map(|ops| ops.ops()),
+        Some(&[KeyOp::Verify][..])
+    );
 }

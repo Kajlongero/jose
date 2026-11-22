@@ -52,8 +52,10 @@ where
         let kid = Kid::read(Thumbprint::of(&key).to_string())?;
 
         Ok(Self {
-            kid: Some(kid),
             held: key,
+
+            kid: Some(kid),
+            key_ops: None,
         })
     }
 }

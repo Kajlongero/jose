@@ -37,8 +37,10 @@ where
         let kid = Kid::read(random_kid()?)?;
 
         Ok(Self {
-            kid: Some(kid),
             held: key,
+
+            kid: Some(kid),
+            key_ops: None,
         })
     }
 }

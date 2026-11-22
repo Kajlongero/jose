@@ -1,5 +1,7 @@
 use crate::jwk::members::Kid;
 
+use crate::jwk::members::KeyOps;
+
 use crate::key::material::Duplicate;
 
 use super::jwk_holds::JwkHolds;
@@ -25,6 +27,9 @@ where
 {
     pub(in crate::jwk) kid: Option<Kid>,
 
+    /// What it was declared to do, kept: its type says `alg` and `use`, not this.
+    pub(in crate::jwk) key_ops: Option<KeyOps>,
+
     pub(in crate::jwk) held: M::Held,
 }
 
@@ -45,8 +50,10 @@ where
 {
     fn clone(&self) -> Self {
         Self {
-            kid: self.kid.clone(),
             held: self.held.clone(),
+
+            kid: self.kid.clone(),
+            key_ops: self.key_ops.clone(),
         }
     }
 }
@@ -86,8 +93,10 @@ where
     /// ```
     pub fn duplicate(&self) -> Self {
         Self {
-            kid: self.kid.clone(),
             held: self.held.duplicate(),
+
+            kid: self.kid.clone(),
+            key_ops: self.key_ops.clone(),
         }
     }
 }

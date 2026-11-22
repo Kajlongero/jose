@@ -87,8 +87,10 @@ impl Jwk<Public> {
         let held = Public::<A>::take(material).ok_or(BindErrors::MaterialAndCandidates)?;
 
         Ok(Jwk {
-            kid: self.kid,
             held: Key::from_held(held),
+
+            kid: self.kid,
+            key_ops: self.key_ops,
         })
     }
 

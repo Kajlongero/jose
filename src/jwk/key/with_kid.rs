@@ -29,8 +29,10 @@ where
         K: Into<String>,
     {
         Ok(Self {
-            kid: Some(Kid::read(kid.into())?),
             held: self.held,
+
+            kid: Some(Kid::read(kid.into())?),
+            key_ops: self.key_ops,
         })
     }
 }
