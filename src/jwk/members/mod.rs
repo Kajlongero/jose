@@ -28,8 +28,6 @@ pub(crate) use alg::KeyAlg;
 
 pub(crate) use key_ops::KeyOps;
 
-pub(crate) use key_use::KeyUse;
-
 pub(crate) use key_metadata::KeyMetadata;
 
 pub(in crate::jwk) use key_metadata::KeyMetadataMembers;

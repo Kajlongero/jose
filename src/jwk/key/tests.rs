@@ -426,3 +426,43 @@ fn the_public_key_of_a_private_one_declares_on_its_side_what_the_private_one_dec
         Some(&[KeyOp::Verify][..])
     );
 }
+
+#[test]
+fn a_bound_key_publishes_its_key_ops_on_the_public_side_with_its_use() {
+    let jwk = private(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D, "kid": "2026-11",
+        "key_ops": ["sign", "verify"],
+    }))
+    .unwrap()
+    .bind::<Es256>()
+    .unwrap();
+
+    let expected = format!(
+        r#"{{"alg":"ES256","crv":"P-256","key_ops":["verify"],"kid":"2026-11","kty":"EC","use":"sig","x":"{EC_X}","y":"{EC_Y}"}}"#
+    );
+
+    assert_eq!(jwk.to_public_json(), expected);
+
+    assert_eq!(jwk.public().to_public_json(), expected);
+
+    let read = Jwk::read_public(expected.as_bytes()).unwrap();
+
+    assert_eq!(
+        read.key_ops.as_ref().map(|ops| ops.ops()),
+        Some(&[KeyOp::Verify][..])
+    );
+}
+
+#[test]
+fn an_unbound_key_is_published_without_its_key_ops() {
+    let jwk = public(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "kid": "2026-11",
+        "key_ops": ["verify"],
+    }))
+    .unwrap();
+
+    assert_eq!(
+        jwk.to_public_json(),
+        format!(r#"{{"crv":"P-256","kid":"2026-11","kty":"EC","x":"{EC_X}","y":"{EC_Y}"}}"#)
+    );
+}
