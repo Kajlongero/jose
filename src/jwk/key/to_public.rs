@@ -4,18 +4,26 @@ use crate::key::Public;
 
 use crate::key::Private;
 
+use crate::jwa::Algorithm;
+
+use crate::jwk::members::KeyAlg;
+
 use crate::key::material::PublicSide;
+
+use crate::jwa::TypedSigningAlgorithm;
 
 use super::jwk::Jwk;
 
 impl<A> Jwk<Private<A>>
 where
+    A: TypedSigningAlgorithm,
     Private<A>: Holds,
     Public<A>: Holds,
     <Private<A> as Holds>::Held: PublicSide<Public = <Public<A> as Holds>::Held>,
 {
     /// The public key of this one, bound to the same algorithm, with the same `kid`. Its own: the
-    /// private one is kept, and what is copied is public material, never a secret.
+    /// private one is kept, and what is copied is public material, never a secret. Its `key_ops`
+    /// are those of the private one on the public side: `sign` becomes `verify`.
     ///
     /// ```
     /// use kauthnz_jose::jwa::Ed25519;
@@ -53,7 +61,11 @@ where
             held: self.held.public(),
 
             kid: self.kid.clone(),
-            key_ops: None,
+            key_ops: self
+                .key_ops
+                .as_ref()
+                .zip(KeyAlg::from(Algorithm::Signing(A::ALG)).public_operations())
+                .map(|(ops, public)| ops.public_side(public)),
         }
     }
 }

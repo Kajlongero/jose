@@ -6,6 +6,8 @@ use crate::jwa::Es256;
 
 use crate::jwa::Hs256;
 
+use crate::jwa::Ed25519;
+
 use crate::jwa::Algorithm;
 
 use crate::jwa::SigningAlgorithm as Sig;
@@ -401,6 +403,26 @@ fn what_a_key_was_declared_to_do_is_kept_after_it_is_read_and_bound() {
 
     assert_eq!(
         bound.key_ops.as_ref().map(|ops| ops.ops()),
+        Some(&[KeyOp::Verify][..])
+    );
+}
+
+#[test]
+fn the_public_key_of_a_private_one_declares_on_its_side_what_the_private_one_declared() {
+    // RFC 8037 A.1.
+    let signer = Jwk::read_private(
+        br#"{"kty": "OKP", "crv": "Ed25519", "key_ops": ["sign", "verify"],
+            "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+            "d": "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A"}"#,
+    )
+    .unwrap()
+    .bind::<Ed25519>()
+    .unwrap();
+
+    let verifier = signer.public();
+
+    assert_eq!(
+        verifier.key_ops.as_ref().map(|ops| ops.ops()),
         Some(&[KeyOp::Verify][..])
     );
 }

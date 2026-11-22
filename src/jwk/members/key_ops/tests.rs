@@ -83,3 +83,35 @@ fn operations_already_named_are_held_to_the_same_rule() {
 
     assert!(KeyOps::from_ops(&[]).unwrap().ops().is_empty());
 }
+
+#[test]
+fn the_public_side_keeps_what_it_does_and_turns_the_rest_into_its_counterpart() {
+    let public_signature = [KeyOp::Verify];
+
+    for (private, public) in [
+        (&[KeyOp::Sign][..], &[KeyOp::Verify][..]),
+        (&[KeyOp::Sign, KeyOp::Verify], &[KeyOp::Verify]),
+        (&[KeyOp::Verify, KeyOp::Sign], &[KeyOp::Verify]),
+        (&[KeyOp::Verify], &[KeyOp::Verify]),
+    ] {
+        let ops = KeyOps::from_ops(private)
+            .unwrap()
+            .public_side(&public_signature);
+
+        assert_eq!(ops.ops(), public, "{private:?}");
+    }
+
+    let public_rsa_oaep = [KeyOp::Encrypt, KeyOp::WrapKey];
+
+    let ops = KeyOps::from_ops(&[KeyOp::Decrypt, KeyOp::UnwrapKey])
+        .unwrap()
+        .public_side(&public_rsa_oaep);
+
+    assert_eq!(ops.ops(), [KeyOp::Encrypt, KeyOp::WrapKey]);
+
+    let ops = KeyOps::from_ops(&[KeyOp::DeriveKey, KeyOp::DeriveBits])
+        .unwrap()
+        .public_side(&[]);
+
+    assert!(ops.ops().is_empty());
+}

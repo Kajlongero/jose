@@ -35,6 +35,29 @@ impl KeyOps {
         Ok(Self(ops))
     }
 
+    /// What these operations are on the public side, given what that side does: each one it
+    /// does is kept, each other one becomes its counterpart if that side does it, and none is
+    /// listed twice. `sign` and `verify` of a private key are `verify` of its public one.
+    pub(in crate::jwk) fn public_side(&self, public: &[KeyOp]) -> Self {
+        let mut ops: Vec<KeyOp> = Vec::with_capacity(public.len());
+
+        for op in &self.0 {
+            let on_public = if public.contains(op) {
+                Some(*op)
+            } else {
+                op.counterpart().filter(|other| public.contains(other))
+            };
+
+            if let Some(op) = on_public
+                && !ops.contains(&op)
+            {
+                ops.push(op);
+            }
+        }
+
+        Self(ops)
+    }
+
     fn add(ops: &mut Vec<KeyOp>, op: KeyOp) -> Result<(), KeyOpsErrors> {
         if ops.contains(&op) {
             return Err(KeyOpsErrors::Duplicate(op));
