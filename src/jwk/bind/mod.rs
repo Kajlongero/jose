@@ -14,6 +14,8 @@ mod secret;
 
 mod admits;
 
+mod declared;
+
 mod any_bound_public;
 
 mod any_bound_secret;

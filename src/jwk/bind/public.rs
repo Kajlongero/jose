@@ -36,6 +36,8 @@ use super::bound::Bound;
 
 use super::admits::admits;
 
+use super::declared::declared;
+
 use super::errors::BindErrors;
 
 use super::any_bound_public::AnyBoundPublic;
@@ -80,6 +82,7 @@ impl Jwk<Public> {
         let UnboundMaterial {
             material,
             candidates,
+            ..
         } = self.held;
 
         admits::<A>(&candidates)?;
@@ -130,5 +133,12 @@ impl Jwk<Public> {
             | SigningAlgorithm::MlDsa65
             | SigningAlgorithm::MlDsa87 => Err(BindErrors::Unsupported),
         }
+    }
+
+    /// The key for the algorithm it declared for itself, as `bind_declared` of a private key.
+    pub fn bind_declared(self) -> Result<AnyBoundPublic, BindErrors> {
+        let alg = declared(&self.held)?;
+
+        self.bind_expected(alg)
     }
 }

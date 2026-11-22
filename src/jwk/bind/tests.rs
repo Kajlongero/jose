@@ -48,6 +48,8 @@ use super::AnyBoundPublic;
 
 use super::AnyBoundSecret;
 
+use super::AnyBoundPrivate;
+
 // RFC 8037 A.1.
 const OKP_X: &str = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";
 
@@ -586,4 +588,64 @@ fn a_secret_is_bound_at_run_time_to_a_symmetric_algorithm_only() {
         jwk().bind_expected(SigningAlgorithm::MlDsa44).err(),
         Some(BindErrors::Unsupported)
     );
+}
+
+#[test]
+fn a_key_is_bound_to_the_alg_it_declared_for_itself() {
+    let signer = private(json!({
+        "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "d": OKP_D, "kid": "1", "alg": "Ed25519",
+    }))
+    .bind_declared()
+    .unwrap();
+
+    assert!(matches!(&signer, AnyBoundPrivate::Ed25519(_)));
+
+    assert_eq!(signer.kid(), Some("1"));
+
+    let verifier = public(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "alg": "ES256",
+    }))
+    .bind_declared()
+    .unwrap();
+
+    assert!(matches!(verifier, AnyBoundPublic::Es256(_)));
+
+    let secret = secret(json!({
+        "kty": "oct", "alg": "HS384",
+        "k": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+    }))
+    .bind_declared()
+    .unwrap();
+
+    assert!(matches!(secret, AnyBoundSecret::Hs384(_)));
+}
+
+#[test]
+fn a_key_that_declares_no_alg_is_not_bound_by_its_own_word() {
+    // One candidate only, Ed25519, and still refused: nothing is guessed.
+    let jwk = private(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "d": OKP_D }));
+
+    assert!(matches!(jwk.bind_declared(), Err(BindErrors::NoAlg)));
+}
+
+#[test]
+fn a_key_declared_for_key_management_has_nothing_to_be_bound_to_yet() {
+    let jwk = public(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "alg": "ECDH-ES",
+    }));
+
+    assert!(matches!(jwk.bind_declared(), Err(BindErrors::Unsupported)));
+}
+
+#[test]
+fn a_published_key_is_bound_back_to_its_alg_by_its_own_word() {
+    let signer = Jwk::<Private<Es256>>::generate().unwrap();
+
+    let read = Jwk::read_public(signer.to_public_json().as_bytes()).unwrap();
+
+    let verifier = read.bind_declared().unwrap();
+
+    assert!(matches!(&verifier, AnyBoundPublic::Es256(_)));
+
+    assert_eq!(verifier.kid(), signer.kid());
 }

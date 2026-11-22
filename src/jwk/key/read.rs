@@ -42,6 +42,8 @@ impl Jwk<Public> {
             kid: common.kid,
             key_ops: common.metadata.key_ops().cloned(),
             held: UnboundMaterial {
+                alg: common.metadata.alg(),
+
                 material: public_material,
                 candidates,
             },
@@ -62,6 +64,8 @@ impl Jwk<Private> {
             kid: common.kid,
             key_ops: common.metadata.key_ops().cloned(),
             held: UnboundMaterial {
+                alg: common.metadata.alg(),
+
                 material: private_material,
                 candidates,
             },
@@ -80,6 +84,8 @@ impl Jwk<Secret> {
 
         Ok(Self {
             held: UnboundMaterial {
+                alg: common.metadata.alg(),
+
                 material: secret_material,
                 candidates,
             },

@@ -1,18 +1,23 @@
 use crate::jwk::fit::Candidates;
 
+use crate::jwk::members::KeyAlg;
+
 use crate::key::material::Duplicate;
 
 use crate::jwk::key_types::Publishes;
 
 use crate::jwk::key_types::PublicMembers;
 
-/// A key read and judged, bound to no algorithm yet: its material and the algorithms that may
-/// still take it. What it declared is not kept: it said all it had to when it narrowed them.
+/// A key read and judged, bound to no algorithm yet: its material, the algorithms that may still
+/// take it and the `alg` it declared, if any, to be bound to it by its own word. Its `use` is not
+/// kept: it said all it had to when it narrowed them.
 ///
 /// `pub` for the same reason as [`JwkHolds`](super::JwkHolds). Without `Debug` on purpose: `K` may
 /// hold a secret. `Clone` only where the material is, `Duplicate` where it is a secret.
 #[derive(Clone)]
 pub struct UnboundMaterial<K> {
+    pub(in crate::jwk) alg: Option<KeyAlg>,
+
     pub(in crate::jwk) material: K,
 
     pub(in crate::jwk) candidates: Candidates,
@@ -26,6 +31,7 @@ where
         Self {
             material: self.material.duplicate(),
             candidates: self.candidates.clone(),
+            alg: self.alg,
         }
     }
 }
