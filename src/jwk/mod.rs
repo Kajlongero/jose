@@ -12,6 +12,8 @@ mod key;
 
 mod set;
 
+mod builder;
+
 mod mode;
 
 mod members;
@@ -25,6 +27,8 @@ mod constants;
 pub use key::Jwk;
 
 pub use key::JwkErrors;
+
+pub use builder::JwkBuilder;
 
 pub use set::JwkSet;
 
