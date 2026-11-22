@@ -2,6 +2,8 @@ mod errors;
 
 mod write;
 
+mod member;
+
 mod object;
 
 mod strict_map;
@@ -14,6 +16,10 @@ mod strict_object;
 mod tests;
 
 pub(crate) use write::write_object;
+
+pub(crate) use member::Member;
+
+pub(crate) use write::write_members;
 
 pub(crate) use errors::JsonErrors;
 
