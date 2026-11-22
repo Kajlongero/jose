@@ -18,14 +18,31 @@ impl KeyOps {
         for name in names {
             let op = KeyOp::from_name(name).ok_or(KeyOpsErrors::Unregistered)?;
 
-            if ops.contains(&op) {
-                return Err(KeyOpsErrors::Duplicate(op));
-            }
-
-            ops.push(op);
+            Self::add(&mut ops, op)?;
         }
 
         Ok(Self(ops))
+    }
+
+    /// Operations already named, held to the same rule as a read list: none twice.
+    pub(in crate::jwk) fn from_ops(given: &[KeyOp]) -> Result<Self, KeyOpsErrors> {
+        let mut ops: Vec<KeyOp> = Vec::with_capacity(KeyOp::ALL.len());
+
+        for op in given {
+            Self::add(&mut ops, *op)?;
+        }
+
+        Ok(Self(ops))
+    }
+
+    fn add(ops: &mut Vec<KeyOp>, op: KeyOp) -> Result<(), KeyOpsErrors> {
+        if ops.contains(&op) {
+            return Err(KeyOpsErrors::Duplicate(op));
+        }
+
+        ops.push(op);
+
+        Ok(())
     }
 
     pub(crate) fn ops(&self) -> &[KeyOp] {

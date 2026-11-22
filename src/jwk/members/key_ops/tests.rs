@@ -69,3 +69,17 @@ fn an_empty_list_is_a_key_of_no_operation() {
 
     assert!(ops.ops().is_empty());
 }
+
+#[test]
+fn operations_already_named_are_held_to_the_same_rule() {
+    let ops = KeyOps::from_ops(&[KeyOp::Verify, KeyOp::Sign]).unwrap();
+
+    assert_eq!(ops.ops(), [KeyOp::Verify, KeyOp::Sign]);
+
+    assert_eq!(
+        KeyOps::from_ops(&[KeyOp::Verify, KeyOp::Sign, KeyOp::Verify]),
+        Err(KeyOpsErrors::Duplicate(KeyOp::Verify))
+    );
+
+    assert!(KeyOps::from_ops(&[]).unwrap().ops().is_empty());
+}
