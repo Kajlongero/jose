@@ -16,13 +16,13 @@ use crate::key::Private;
 
 use crate::jwk::key::Jwk;
 
-use super::kid_of::KidOf;
-
 use super::JwkBuildErrors;
 
 use crate::jwk::fit::FitErrors;
 
 use crate::jwk::members::KeyOp;
+
+use crate::jwk::members::KidOf;
 
 use crate::jwk::members::KidErrors;
 
@@ -76,7 +76,7 @@ fn a_kid_is_judged_as_a_read_one() {
 
 fn kid_given<K>(kid: K) -> Option<String>
 where
-    K: KidOf<Private<Es256>>,
+    K: KidOf<Key<Private<Es256>>>,
 {
     let jwk = Jwk::from_key(private()).set_kid(kid).build().unwrap();
 

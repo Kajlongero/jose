@@ -2,8 +2,6 @@ mod build;
 
 mod errors;
 
-mod kid_of;
-
 mod set_kid;
 
 mod from_key;

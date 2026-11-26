@@ -1,6 +1,8 @@
+use crate::key::Key;
+
 use crate::key::Holds;
 
-use super::kid_of::KidOf;
+use crate::jwk::members::KidOf;
 
 use super::jwk_builder::JwkBuilder;
 
@@ -47,7 +49,7 @@ where
     /// ```
     pub fn set_kid<K>(mut self, kid: K) -> Self
     where
-        K: KidOf<M>,
+        K: KidOf<Key<M>>,
     {
         self.kid = Some(kid.kid_of(&self.key));
 

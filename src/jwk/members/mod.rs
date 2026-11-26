@@ -24,6 +24,8 @@ pub use key_metadata::KeyMetadataErrors;
 
 pub(crate) use kid::Kid;
 
+pub(in crate::jwk) use kid::KidOf;
+
 pub(crate) use alg::KeyAlg;
 
 pub(crate) use key_ops::KeyOps;

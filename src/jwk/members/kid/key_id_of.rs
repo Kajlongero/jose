@@ -1,79 +1,59 @@
-use crate::key::Key;
-
 use std::borrow::Cow;
-
-use crate::key::Holds;
 
 use crate::jwk::thumbprint::Thumbprint;
 
-/// What [`set_kid`](super::JwkBuilder::set_kid) takes: a `kid` given as it is, or what makes it
-/// from the key being built, as [`Thumbprint::of`]. One door for both, the key not yet out of
-/// the builder.
+/// What a `kid` may come from: given as it is, or made from the key it names, as
+/// [`Thumbprint::of`]. The one door of [`JwkBuilder::set_kid`] and [`Jwk::with_kid`]: `T` is the
+/// key being built, or what a JWK holds.
 ///
 /// One impl per kind of string, not one over `Into<String>`: it would conflict with the one over
 /// a function (E0119).
 ///
 /// `pub` in a module that can't be named from outside the crate, as `HoldsAlg`: a public builder
-/// is bound by it, and nobody else says what a `kid` may come from.
-pub trait KidOf<M>
-where
-    M: Holds,
-{
-    fn kid_of(self, key: &Key<M>) -> String;
+/// and a public JWK are bound by it, and nobody else says what a `kid` may come from.
+///
+/// [`JwkBuilder::set_kid`]: crate::jwk::JwkBuilder::set_kid
+/// [`Jwk::with_kid`]: crate::jwk::Jwk::with_kid
+pub trait KidOf<T> {
+    fn kid_of(self, key: &T) -> String;
 }
 
-impl<M> KidOf<M> for &str
-where
-    M: Holds,
-{
-    fn kid_of(self, _key: &Key<M>) -> String {
+impl<T> KidOf<T> for &str {
+    fn kid_of(self, _key: &T) -> String {
         self.to_owned()
     }
 }
 
-impl<M> KidOf<M> for String
-where
-    M: Holds,
-{
-    fn kid_of(self, _key: &Key<M>) -> String {
+impl<T> KidOf<T> for String {
+    fn kid_of(self, _key: &T) -> String {
         self
     }
 }
 
-impl<M> KidOf<M> for &String
-where
-    M: Holds,
-{
-    fn kid_of(self, _key: &Key<M>) -> String {
+impl<T> KidOf<T> for &String {
+    fn kid_of(self, _key: &T) -> String {
         self.clone()
     }
 }
 
-impl<M> KidOf<M> for Box<str>
-where
-    M: Holds,
-{
-    fn kid_of(self, _key: &Key<M>) -> String {
+impl<T> KidOf<T> for Box<str> {
+    fn kid_of(self, _key: &T) -> String {
         self.into_string()
     }
 }
 
-impl<M> KidOf<M> for Cow<'_, str>
-where
-    M: Holds,
-{
-    fn kid_of(self, _key: &Key<M>) -> String {
+impl<T> KidOf<T> for Cow<'_, str> {
+    fn kid_of(self, _key: &T) -> String {
         self.into_owned()
     }
 }
 
 /// Only a thumbprint: what makes a `kid` from the key is the key's own, not any string.
-impl<M, F> KidOf<M> for F
+impl<T, F> KidOf<T> for F
 where
-    M: Holds,
-    F: FnOnce(&Key<M>) -> Thumbprint,
+    F: FnOnce(&T) -> Thumbprint,
 {
-    fn kid_of(self, key: &Key<M>) -> String {
+    fn kid_of(self, key: &T) -> String {
         self(key).to_string()
     }
 }

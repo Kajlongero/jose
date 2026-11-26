@@ -32,6 +32,8 @@ use crate::jwk::members::KidErrors;
 
 use crate::jwk::members::KeyUseErrors;
 
+use crate::jwk::thumbprint::Thumbprint;
+
 use crate::jwk::key_types::AnySecretKey;
 
 use crate::jwk::key_types::AnyPublicKey;
@@ -465,4 +467,40 @@ fn an_unbound_key_is_published_without_its_key_ops() {
         jwk.to_public_json(),
         format!(r#"{{"crv":"P-256","kid":"2026-11","kty":"EC","x":"{EC_X}","y":"{EC_Y}"}}"#)
     );
+}
+
+#[test]
+fn with_kid_takes_the_thumbprint_of_what_a_key_read_unbound_holds() {
+    let jwk = public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X }))
+        .unwrap()
+        .with_kid(Thumbprint::of)
+        .unwrap();
+
+    assert_eq!(jwk.kid(), Some(jwk.thumbprint().to_string().as_str()));
+
+    let jwk = private(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D,
+    }))
+    .unwrap()
+    .with_kid(Thumbprint::of)
+    .unwrap();
+
+    let its_public = public(json!({ "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y })).unwrap();
+
+    assert_eq!(
+        jwk.kid(),
+        Some(its_public.thumbprint().to_string().as_str())
+    );
+}
+
+#[test]
+fn with_kid_takes_a_kid_from_a_borrowed_string() {
+    let kid = String::from("2026-11-tenant-a");
+
+    let jwk = public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X }))
+        .unwrap()
+        .with_kid(&kid)
+        .unwrap();
+
+    assert_eq!(jwk.kid(), Some(kid.as_str()));
 }
