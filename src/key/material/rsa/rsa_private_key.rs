@@ -71,7 +71,10 @@ impl RsaPrivateKey {
 
         let expected_dq = to_bits(key.dq())?;
 
-        let expected_qi = to_bits(key.crt_coefficient().as_ref())?;
+        // Not `crt_coefficient`, whose copy is dropped unwiped.
+        let qi = key.qinv().map(|qinv| Zeroizing::new(qinv.retrieve()));
+
+        let expected_qi = to_bits(qi.as_deref())?;
 
         let matches = int(components.dp)?.ct_eq(&*expected_dp)
             & int(components.dq)?.ct_eq(&*expected_dq)
