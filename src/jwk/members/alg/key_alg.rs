@@ -29,8 +29,11 @@ use super::super::key_use::KeyUse;
 /// `alg` of a JWK (RFC 7517 §4.4): a value of the registry, with what it means for a key. A name
 /// this library doesn't know refuses the key, registered or not: one it can't check against the
 /// key is a confusion waiting to happen.
+///
+/// `pub` in a module that can't be named from outside the crate, as `ClosedSet`:
+/// `ModeOperations`, which bounds a public builder, takes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct KeyAlg(Algorithm);
+pub struct KeyAlg(Algorithm);
 
 impl KeyAlg {
     /// By the same names as `alg` in a JOSE header, `EdDSA` read as `Ed25519` included.

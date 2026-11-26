@@ -30,6 +30,8 @@ pub use key::JwkErrors;
 
 pub use builder::JwkBuilder;
 
+pub use builder::JwkBuildErrors;
+
 pub use set::JwkSet;
 
 pub use set::GetErrors;
