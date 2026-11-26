@@ -6,6 +6,8 @@ use crate::key::Secret;
 
 use crate::key::Private;
 
+use crate::jwk::mode::KeyMode;
+
 use crate::jwk::members::KeyOp;
 
 use crate::jwk::members::KeyAlg;
@@ -54,10 +56,11 @@ impl Candidates {
 
     /// What the key allows first: every algorithm that takes its `kty` and curve, that has a
     /// place in its mode and, for a secret, that its size reaches. Then `alg`, `use` and
-    /// `key_ops` narrow it, each with its own error.
+    /// `key_ops` narrow it, each with its own error. Only for a mode read unbound: bound, the
+    /// algorithm is its type and there is nothing left to narrow.
     pub(super) fn of<M>(shape: KeyShape, metadata: &KeyMetadata) -> Result<Self, FitErrors>
     where
-        M: ModeOperations,
+        M: KeyMode + ModeOperations,
     {
         let (kty, crv) = (shape.kty(), shape.crv());
 
@@ -118,7 +121,7 @@ impl Candidates {
     /// Nothing the key doesn't do, and nothing at all only where it does nothing of its own: an
     /// ES256 public key with an empty `key_ops` says it verifies nothing, an ECDH-ES one says
     /// what it is.
-    fn declares(key_ops: &[KeyOp], done: &[KeyOp]) -> bool {
+    pub(in crate::jwk) fn declares(key_ops: &[KeyOp], done: &[KeyOp]) -> bool {
         key_ops.iter().all(|op| done.contains(op)) && key_ops.is_empty() == done.is_empty()
     }
 
