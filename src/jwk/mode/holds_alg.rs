@@ -4,6 +4,8 @@ use crate::jwa::TypedSigningAlgorithm;
 
 use crate::key::Public;
 
+use crate::key::Secret;
+
 use crate::key::Unbound;
 
 use crate::key::Private;
@@ -35,6 +37,17 @@ impl HoldsAlg for Private<Unbound> {
 }
 
 impl<A> HoldsAlg for Private<A>
+where
+    A: TypedSigningAlgorithm,
+{
+    const ALG: Option<SigningAlgorithm> = Some(A::ALG);
+}
+
+impl HoldsAlg for Secret<Unbound> {
+    const ALG: Option<SigningAlgorithm> = None;
+}
+
+impl<A> HoldsAlg for Secret<A>
 where
     A: TypedSigningAlgorithm,
 {
