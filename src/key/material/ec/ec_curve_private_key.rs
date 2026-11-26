@@ -1,3 +1,5 @@
+use zeroize::Zeroizing;
+
 use elliptic_curve::PublicKey;
 
 use elliptic_curve::SecretKey;
@@ -58,6 +60,11 @@ where
         let public = d.public_key();
 
         Self { d, public }
+    }
+
+    /// The scalar, the full size of the field (RFC 7518 §6.2.2.1), wiped on drop.
+    pub(crate) fn d(&self) -> Zeroizing<FieldBytes<C>> {
+        Zeroizing::new(self.d.to_bytes())
     }
 }
 

@@ -44,6 +44,11 @@ impl Ed25519PrivateKey {
 
         Self { d, public }
     }
+
+    /// `d` as RFC 8037 §2 writes it: the seed, the 32 bytes of the private key (RFC 8032 §5.1.5).
+    pub(crate) fn d(&self) -> &[u8; 32] {
+        self.d.as_bytes()
+    }
 }
 
 impl Duplicate for Ed25519PrivateKey {

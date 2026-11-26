@@ -93,6 +93,60 @@ impl RsaPrivateKey {
 
         Ok(Self(key))
     }
+
+    /// The private exponent (RFC 7518 §6.3.2.1).
+    pub(crate) fn d(&self) -> Zeroizing<Vec<u8>> {
+        Self::minimal(self.0.d())
+    }
+
+    /// The first prime factor (RFC 7518 §6.3.2.2), only of a key of two: with more, `p` and `q`
+    /// alone are not the key (§6.3.2.7).
+    pub(crate) fn p(&self) -> Option<Zeroizing<Vec<u8>>> {
+        match self.0.primes() {
+            [p, _] => Some(Self::minimal(p.as_ref())),
+            _ => None,
+        }
+    }
+
+    /// The second prime factor (RFC 7518 §6.3.2.3), the same.
+    pub(crate) fn q(&self) -> Option<Zeroizing<Vec<u8>>> {
+        match self.0.primes() {
+            [_, q] => Some(Self::minimal(q.as_ref())),
+            _ => None,
+        }
+    }
+
+    /// The first factor CRT exponent (RFC 7518 §6.3.2.4).
+    pub(crate) fn dp(&self) -> Option<Zeroizing<Vec<u8>>> {
+        self.0.dp().map(Self::minimal)
+    }
+
+    /// The second factor CRT exponent (RFC 7518 §6.3.2.5).
+    pub(crate) fn dq(&self) -> Option<Zeroizing<Vec<u8>>> {
+        self.0.dq().map(Self::minimal)
+    }
+
+    /// The first CRT coefficient (RFC 7518 §6.3.2.6).
+    pub(crate) fn qi(&self) -> Option<Zeroizing<Vec<u8>>> {
+        // The one kept by the backend, not `crt_coefficient`, which indexes the primes.
+        self.0
+            .qinv()
+            .map(|qinv| Self::minimal(&Zeroizing::new(qinv.retrieve())))
+    }
+
+    /// A secret integer as a Base64urlUInt (RFC 7518 §2): big endian, in the fewest octets, zero as
+    /// one octet. Not `to_be_bytes_trimmed_vartime`, which drops its full copy unwiped.
+    fn minimal(value: &BoxedUint) -> Zeroizing<Vec<u8>> {
+        let full = Zeroizing::new(value.to_be_bytes());
+
+        let start = full
+            .iter()
+            .position(|byte| *byte != 0)
+            .unwrap_or(full.len().saturating_sub(1));
+
+        // One allocation of the exact size: a growing one frees copies of the secret unwiped.
+        Zeroizing::new(full.get(start..).unwrap_or_default().to_vec())
+    }
 }
 
 impl Duplicate for RsaPrivateKey {
