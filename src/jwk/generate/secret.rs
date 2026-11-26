@@ -8,15 +8,17 @@ use crate::jwk::key::Jwk;
 
 use crate::key::Generates;
 
-use crate::jwk::members::Kid;
+use crate::jwk::mode::HoldsAlg;
 
 use super::errors::GenerateErrors;
+
+use crate::jwk::fit::ModeOperations;
 
 use super::constants::RANDOM_KID_LEN;
 
 impl<A> Jwk<Secret<A>>
 where
-    Secret<A>: Generates,
+    Secret<A>: Generates + HoldsAlg + ModeOperations,
 {
     /// A new [`Key`] for `A`, its `kid` random: its thumbprint would be the hash of the secret.
     /// Only to find the key; it says nothing of it.
@@ -32,16 +34,9 @@ where
     /// # Ok::<(), kauthnz_jose::jwk::GenerateErrors>(())
     /// ```
     pub fn generate() -> Result<Self, GenerateErrors> {
-        let key = Key::generate()?;
-
-        let kid = Kid::read(random_kid()?)?;
-
-        Ok(Self {
-            held: key,
-
-            kid: Some(kid),
-            key_ops: None,
-        })
+        Ok(Jwk::from_key(Key::generate()?)
+            .set_kid(random_kid()?)
+            .build()?)
     }
 }
 

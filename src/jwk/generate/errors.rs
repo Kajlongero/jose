@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::jwk::members::KidErrors;
+use crate::jwk::builder::JwkBuildErrors;
 
 /// Why a key was not generated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -8,8 +8,8 @@ pub enum GenerateErrors {
     /// The operating system gave no randomness.
     Rng,
 
-    /// The `kid` it was given is not one a JWK may have.
-    Kid(KidErrors),
+    /// The JWK was not built from the generated key.
+    Build(JwkBuildErrors),
 
     /// The algorithm takes a key of another mode: a symmetric one for a private key, or an
     /// asymmetric one for a secret.
@@ -28,9 +28,9 @@ pub enum GenerateErrors {
     Key(crate::key::GenerateErrors),
 }
 
-impl From<KidErrors> for GenerateErrors {
-    fn from(error: KidErrors) -> Self {
-        Self::Kid(error)
+impl From<JwkBuildErrors> for GenerateErrors {
+    fn from(error: JwkBuildErrors) -> Self {
+        Self::Build(error)
     }
 }
 
@@ -45,7 +45,7 @@ impl fmt::Display for GenerateErrors {
         match self {
             Self::Rng => f.write_str("the operating system gave no randomness"),
 
-            Self::Kid(error) => error.fmt(f),
+            Self::Build(error) => error.fmt(f),
 
             Self::NotForThisMode => f.write_str("the algorithm takes a key of another mode"),
 

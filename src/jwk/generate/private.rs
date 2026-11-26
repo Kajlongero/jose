@@ -6,9 +6,11 @@ use crate::jwk::key::Jwk;
 
 use crate::key::Generates;
 
-use crate::jwk::members::Kid;
+use crate::jwk::mode::HoldsAlg;
 
 use super::errors::GenerateErrors;
+
+use crate::jwk::fit::ModeOperations;
 
 use crate::jwk::key_types::Publishes;
 
@@ -16,7 +18,7 @@ use crate::jwk::thumbprint::Thumbprint;
 
 impl<A> Jwk<Private<A>>
 where
-    Private<A>: Generates,
+    Private<A>: Generates + HoldsAlg + ModeOperations,
     Key<Private<A>>: Publishes,
 {
     /// A new [`Key`] for `A`, its `kid` its thumbprint (RFC 7638); `with_kid` gives another.
@@ -47,15 +49,8 @@ where
     /// # Ok::<(), kauthnz_jose::jwk::GenerateErrors>(())
     /// ```
     pub fn generate() -> Result<Self, GenerateErrors> {
-        let key = Key::generate()?;
-
-        let kid = Kid::read(Thumbprint::of(&key).to_string())?;
-
-        Ok(Self {
-            held: key,
-
-            kid: Some(kid),
-            key_ops: None,
-        })
+        Ok(Jwk::from_key(Key::generate()?)
+            .set_kid(Thumbprint::of)
+            .build()?)
     }
 }

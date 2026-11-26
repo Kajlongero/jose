@@ -4,7 +4,7 @@ use crate::jwk::key::Jwk;
 
 use crate::key::Holds;
 
-use crate::jwk::members::Kid;
+use crate::jwk::mode::HoldsAlg;
 
 use crate::key::Private;
 
@@ -16,9 +16,11 @@ use super::errors::GenerateErrors;
 
 use crate::key::RsaModulus;
 
+use crate::jwk::fit::ModeOperations;
+
 impl<A> Jwk<Private<A>>
 where
-    Private<A>: Holds<Held = RsaPrivateKey>,
+    Private<A>: Holds<Held = RsaPrivateKey> + HoldsAlg + ModeOperations,
 {
     /// A new RSA key of `modulus` bits, `e` 65537, its `kid` its thumbprint. The size is chosen,
     /// so not through `generate`, which takes nothing.
@@ -36,15 +38,8 @@ where
     /// # Ok::<(), kauthnz_jose::jwk::GenerateErrors>(())
     /// ```
     pub fn generate_rsa(modulus: RsaModulus) -> Result<Self, GenerateErrors> {
-        let key = Key::generate_rsa(modulus)?;
-
-        let kid = Kid::read(Thumbprint::of(&key).to_string())?;
-
-        Ok(Self {
-            held: key,
-
-            kid: Some(kid),
-            key_ops: None,
-        })
+        Ok(Jwk::from_key(Key::generate_rsa(modulus)?)
+            .set_kid(Thumbprint::of)
+            .build()?)
     }
 }
