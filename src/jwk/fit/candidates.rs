@@ -8,8 +8,6 @@ use crate::key::Private;
 
 use crate::jwk::mode::KeyMode;
 
-use crate::jwk::members::KeyOp;
-
 use crate::jwk::members::KeyAlg;
 
 use crate::jwk::members::KeyMetadata;
@@ -97,7 +95,7 @@ impl Candidates {
 
         if let Some(key_ops) = metadata.key_ops() {
             algs.retain(|candidate| {
-                M::operations(*candidate).is_some_and(|done| Self::declares(key_ops.ops(), done))
+                M::operations(*candidate).is_some_and(|done| key_ops.fits(done))
             });
 
             if algs.is_empty() {
@@ -116,13 +114,6 @@ impl Candidates {
             // No JWE yet: the sizes A*KW, A*GCMKW, dir and PBES2 take are written with it.
             Algorithm::KeyManagement(_) => false,
         }
-    }
-
-    /// Nothing the key doesn't do, and nothing at all only where it does nothing of its own: an
-    /// ES256 public key with an empty `key_ops` says it verifies nothing, an ECDH-ES one says
-    /// what it is.
-    pub(in crate::jwk) fn declares(key_ops: &[KeyOp], done: &[KeyOp]) -> bool {
-        key_ops.iter().all(|op| done.contains(op)) && key_ops.is_empty() == done.is_empty()
     }
 
     pub(crate) fn contains(&self, alg: KeyAlg) -> bool {

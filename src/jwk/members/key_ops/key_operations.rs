@@ -3,7 +3,8 @@ use super::key_op::KeyOp;
 use super::errors::KeyOpsErrors;
 
 /// `key_ops` (RFC 7517 §4.3): registered operations, none twice. Nothing more: which of them
-/// may come together depends on `alg`, and is judged by `KeyMetadata`.
+/// may come together depends on `alg`, and is judged by `KeyMetadata`. It knows no algorithm:
+/// what a key does under one is given to it by whoever knows.
 ///
 /// Empty is a key that does no operation of its own, not an absent `key_ops`: WebCrypto exports
 /// every ECDH and X25519 public key so (WebCrypto §24.4.1 step 11, §24.4.4 step 4), and that is
@@ -56,6 +57,13 @@ impl KeyOps {
         }
 
         Self(ops)
+    }
+
+    /// Whether a key that does `done` may declare these: nothing it doesn't do, and nothing at
+    /// all only where it does nothing of its own. An ES256 public key with an empty `key_ops`
+    /// says it verifies nothing, an ECDH-ES one says what it is.
+    pub(in crate::jwk) fn fits(&self, done: &[KeyOp]) -> bool {
+        self.0.iter().all(|op| done.contains(op)) && self.0.is_empty() == done.is_empty()
     }
 
     fn add(ops: &mut Vec<KeyOp>, op: KeyOp) -> Result<(), KeyOpsErrors> {

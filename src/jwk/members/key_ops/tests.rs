@@ -115,3 +115,29 @@ fn the_public_side_keeps_what_it_does_and_turns_the_rest_into_its_counterpart() 
 
     assert!(ops.ops().is_empty());
 }
+
+fn fits(declared: &[KeyOp], done: &[KeyOp]) -> bool {
+    KeyOps::from_ops(declared).unwrap().fits(done)
+}
+
+#[test]
+fn a_key_may_declare_part_or_all_of_what_it_does_and_nothing_else() {
+    let signature = [KeyOp::Sign, KeyOp::Verify];
+
+    assert!(fits(&[KeyOp::Verify], &signature));
+
+    assert!(fits(&[KeyOp::Verify, KeyOp::Sign], &signature));
+
+    assert!(!fits(&[KeyOp::Sign], &[KeyOp::Verify]));
+
+    assert!(!fits(&[KeyOp::Verify, KeyOp::Encrypt], &signature));
+}
+
+#[test]
+fn nothing_is_declared_only_by_a_key_that_does_nothing_of_its_own() {
+    assert!(fits(&[], &[]));
+
+    assert!(!fits(&[], &[KeyOp::Verify]));
+
+    assert!(!fits(&[KeyOp::DeriveKey], &[]));
+}
