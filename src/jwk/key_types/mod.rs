@@ -10,6 +10,8 @@ mod public_members;
 
 mod classification;
 
+mod private_members;
+
 pub use ec::EcErrors;
 
 pub use classification::ClassificationErrors;
@@ -33,6 +35,10 @@ pub(in crate::jwk) use rsa::RsaPrivateKeyMembers;
 pub(crate) use public_members::Publishes;
 
 pub(crate) use public_members::PublicMembers;
+
+pub(crate) use private_members::Exports;
+
+pub(crate) use private_members::PrivateMembers;
 
 pub(crate) use classification::KeyShape;
 

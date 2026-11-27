@@ -37,6 +37,11 @@ impl PublicMembers {
             .map(|(name, value)| (*name, value.as_str()))
     }
 
+    /// Moved out, not copied: for the private members of the same key, which start from these.
+    pub(in crate::jwk) fn into_members(self) -> impl Iterator<Item = (&'static str, String)> {
+        self.members.into_iter()
+    }
+
     /// The JSON RFC 7638 §3 hashes: the members in order, no whitespace, each name and value a
     /// JSON string.
     ///
