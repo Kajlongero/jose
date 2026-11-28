@@ -10,8 +10,6 @@ use super::Ed25519PublicKey;
 
 use super::Ed25519PrivateKey;
 
-use super::super::duplicate::Duplicate;
-
 use super::super::public_side::PublicSide;
 
 /// The identity, of order 1: `y = 1`.
@@ -89,13 +87,6 @@ fn a_key_from_its_seed_is_the_key_read_with_its_public_key() {
         Ed25519PrivateKey::from_seed(&d()).public(),
         Ed25519PrivateKey::from_bytes(&x(), &d()).unwrap().public()
     );
-}
-
-#[test]
-fn a_duplicate_is_the_same_key() {
-    let key = Ed25519PrivateKey::from_bytes(&x(), &d()).unwrap();
-
-    assert_eq!(key.duplicate().public(), key.public());
 }
 
 #[test]

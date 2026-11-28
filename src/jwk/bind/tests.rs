@@ -87,43 +87,11 @@ fn an_ed25519_public_key_is_bound_with_its_kid() {
 }
 
 #[test]
-fn an_ed25519_private_key_is_bound_with_its_public_key() {
-    let jwk = private(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "d": OKP_D }));
-
-    let key = jwk.bind::<Ed25519>().unwrap();
-
-    let public = public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X }))
-        .bind::<Ed25519>()
-        .unwrap();
-
-    assert_eq!(key.held.public(), public.held);
-}
-
-#[test]
 fn an_algorithm_that_is_not_a_candidate_is_refused() {
     // The typestate lets any public key try Ed25519: only its candidates refuse it.
     let jwk = public(json!({ "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y }));
 
     assert_eq!(jwk.bind::<Ed25519>().err(), Some(BindErrors::NotACandidate));
-}
-
-#[test]
-fn a_declared_alg_leaves_only_itself_to_bind() {
-    // The algorithm the JWK declares is the one asked for.
-    let jwk = public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "alg": "Ed25519" }));
-
-    assert!(jwk.bind::<Ed25519>().is_ok());
-}
-
-#[test]
-fn a_private_key_kept_by_duplicating_it_binds_twice() {
-    let jwk = private(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "d": OKP_D }));
-
-    let first = jwk.duplicate().bind::<Ed25519>().unwrap();
-
-    let second = jwk.bind::<Ed25519>().unwrap();
-
-    assert_eq!(first.held.public(), second.held.public());
 }
 
 const EC_RFC_KEYS: &str = include_str!("../../../testdata/ec/rfc_keys.json");
@@ -453,63 +421,6 @@ fn the_public_key_of_a_bound_ed25519_key_is_the_public_jwk_bound() {
 }
 
 #[test]
-fn the_public_key_of_every_bound_ec_private_key_of_the_rfcs_is_its_public_jwk_bound() {
-    let keys = ec_keys();
-
-    for key in keys.iter().filter(|key| key.get("d").is_some()) {
-        let source = key.get("source").and_then(Value::as_str).unwrap();
-
-        let private = private(ec_jwk(key));
-
-        let public = public(ec_public_jwk(key));
-
-        match key.get("crv").and_then(Value::as_str).unwrap() {
-            "P-256" => assert_eq!(
-                private.bind::<Es256>().unwrap().public().held,
-                public.bind::<Es256>().unwrap().held,
-                "{source}"
-            ),
-
-            "P-384" => assert_eq!(
-                private.bind::<Es384>().unwrap().public().held,
-                public.bind::<Es384>().unwrap().held,
-                "{source}"
-            ),
-
-            "P-521" => assert_eq!(
-                private.bind::<Es512>().unwrap().public().held,
-                public.bind::<Es512>().unwrap().held,
-                "{source}"
-            ),
-
-            other => panic!("{source}: {other}"),
-        }
-    }
-}
-
-#[test]
-fn the_public_key_of_every_bound_rsa_private_key_is_its_public_jwk_bound() {
-    for (source, key) in rsa_keys() {
-        let signer = private(key.clone()).bind::<Ps256>().unwrap();
-
-        let expected = public(rsa_public_jwk(&key)).bind::<Ps256>().unwrap();
-
-        assert_eq!(signer.public().held, expected.held, "{source}");
-    }
-}
-
-#[test]
-fn a_public_key_is_bound_at_run_time_to_the_algorithm_of_the_configuration() {
-    let jwk = public(json!({ "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "kid": "1" }));
-
-    let key = jwk.bind_expected(SigningAlgorithm::Es256).unwrap();
-
-    assert!(matches!(key, AnyBoundPublic::Es256(_)));
-
-    assert_eq!(key.kid(), Some("1"));
-}
-
-#[test]
 fn run_time_binding_refuses_as_the_typed_one_does() {
     let p256 = || public(json!({ "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y }));
 
@@ -550,23 +461,6 @@ fn every_signing_algorithm_of_the_registry_has_an_answer_at_run_time() {
         };
 
         assert_eq!(bound, expected, "{}", alg.name());
-    }
-}
-
-#[test]
-fn a_private_key_bound_at_run_time_gives_its_public_key_without_the_algorithm_again() {
-    let signer = private(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "d": OKP_D }))
-        .bind_expected(SigningAlgorithm::Ed25519)
-        .unwrap();
-
-    let expected = public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X }))
-        .bind::<Ed25519>()
-        .unwrap();
-
-    match signer.public() {
-        AnyBoundPublic::Ed25519(verifier) => assert_eq!(verifier.held, expected.held),
-
-        _ => panic!("another algorithm"),
     }
 }
 

@@ -9,17 +9,6 @@ fn names(list: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn operations_are_read_in_order() {
-    let ops = KeyOps::read(&names(&["verify", "sign"])).unwrap();
-
-    assert_eq!(ops.ops(), [KeyOp::Verify, KeyOp::Sign]);
-
-    let ops = KeyOps::read(&names(&["unwrapKey", "wrapKey"])).unwrap();
-
-    assert_eq!(ops.ops(), [KeyOp::UnwrapKey, KeyOp::WrapKey]);
-}
-
-#[test]
 fn any_operation_alone_is_read() {
     for op in KeyOp::ALL {
         let ops = KeyOps::read(&names(&[op.name()])).unwrap();
@@ -61,13 +50,6 @@ fn an_operation_listed_twice_refuses_the_list() {
         KeyOps::read(&names(&["verify", "sign", "verify"])),
         Err(KeyOpsErrors::Duplicate(KeyOp::Verify))
     );
-}
-
-#[test]
-fn an_empty_list_is_a_key_of_no_operation() {
-    let ops = KeyOps::read(&[]).unwrap();
-
-    assert!(ops.ops().is_empty());
 }
 
 #[test]

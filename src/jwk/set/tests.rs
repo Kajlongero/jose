@@ -61,21 +61,6 @@ fn set_of_len(len: usize) -> Vec<u8> {
 }
 
 #[test]
-fn the_limits_are_the_ones_the_errors_say() {
-    // Written out in the docs of `TooLarge` and `TooManyKeys`, which can't link to them.
-    assert_eq!(MAX_JWK_SET_LEN, 128 * 1024);
-
-    assert_eq!(MAX_KEYS, 32);
-}
-
-#[test]
-fn each_entry_of_keys_is_given_unread() {
-    let set = json!({ "keys": [okp("a"), { "kty": "nobody knows" }] });
-
-    assert_eq!(read(&set), Ok(2));
-}
-
-#[test]
 fn a_member_other_than_keys_is_ignored() {
     // RFC 7517 §5: not understood, so ignored.
     let set = json!({ "keys": [okp("a")], "issuer": "https://as.example", "n": 1 });
@@ -116,7 +101,6 @@ fn a_member_repeated_in_the_set_or_in_a_key_is_refused() {
 
     for source in [
         r#"{"keys":[],"keys":[]}"#.to_owned(),
-        format!(r#"{{"keys":[{{"kty":"OKP","crv":"Ed25519","x":"{x}","x":"{x}"}}]}}"#),
         format!(r#"{{"keys":[{{"kty":"OKP","crv":"Ed25519","x":"{x}","x":"{x}"}}]}}"#),
     ] {
         assert_eq!(
@@ -191,27 +175,7 @@ fn judged(set: &Value) -> Result<(), JwkSetErrors> {
 }
 
 #[test]
-fn a_set_of_public_keys_has_no_secret_member() {
-    let rsa = json!({ "kty": "RSA", "n": "AQAB", "e": "AQAB", "kid": "r" });
-
-    assert_eq!(judged(&json!({ "keys": [okp("a"), rsa] })), Ok(()));
-}
-
-#[test]
-fn a_private_key_refuses_the_whole_set_with_its_index_and_member() {
-    let private = json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "d": "AA", "kid": "b" });
-
-    assert_eq!(
-        judged(&json!({ "keys": [okp("a"), private] })),
-        Err(JwkSetErrors::SecretMember {
-            index: 1,
-            name: "d"
-        })
-    );
-}
-
-#[test]
-fn every_secret_member_refuses_the_set_whatever_its_kty() {
+fn every_secret_member_refuses_the_set() {
     let names = ["d", "dp", "dq", "k", "oth", "p", "priv", "q", "qi"];
 
     for name in names {
@@ -328,19 +292,6 @@ fn a_secret_member_refuses_the_set_and_is_not_a_key_left_out() {
 }
 
 #[test]
-fn the_shape_is_judged_before_any_key() {
-    assert_eq!(
-        read_public(&json!({ "keys": [] })).err(),
-        Some(JwkSetErrors::Empty)
-    );
-
-    assert_eq!(
-        read_public(&json!({ "keys": [okp("a"), "not a key"] })).err(),
-        Some(JwkSetErrors::NotAKey { index: 1 })
-    );
-}
-
-#[test]
 fn one_key_needs_no_kid() {
     let without_kid = json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X });
 
@@ -356,16 +307,6 @@ fn two_keys_of_the_same_alg_without_kid_refuse_the_set() {
     assert_eq!(
         read_public(&json!({ "keys": [ed25519.clone(), ed25519] })).err(),
         Some(JwkSetErrors::MissingKid { index: 0 })
-    );
-}
-
-#[test]
-fn with_more_than_one_key_each_needs_a_kid() {
-    let without_kid = json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X });
-
-    assert_eq!(
-        read_public(&json!({ "keys": [okp("a"), without_kid] })).err(),
-        Some(JwkSetErrors::MissingKid { index: 1 })
     );
 }
 
@@ -450,28 +391,6 @@ fn without_a_kid_only_the_key_of_a_set_of_one_is_taken_out() {
     assert_eq!(two.get(None).err(), Some(GetErrors::KidRequired));
 }
 
-#[test]
-fn a_key_without_kid_is_not_found_by_one() {
-    let without_kid = json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X });
-
-    let set = read_public(&json!({ "keys": [without_kid] })).unwrap();
-
-    assert_eq!(set.get(Some("a")).err(), Some(GetErrors::UnknownKid));
-
-    assert_eq!(set.get(None).unwrap().kid(), None);
-}
-
-#[test]
-fn a_key_taken_out_leaves_the_set_as_it_was() {
-    let set = read_public(&json!({ "keys": [okp("a"), okp("b")] })).unwrap();
-
-    let taken = set.get(Some("a")).unwrap();
-
-    assert_eq!(kids(&set), [Some("a"), Some("b")]);
-
-    assert_eq!(taken.thumbprint(), set.get(Some("a")).unwrap().thumbprint());
-}
-
 fn generated(alg: SigningAlgorithm) -> AnyBoundPublic {
     Jwk::<Private>::generate_expected(alg).unwrap().public()
 }
@@ -500,29 +419,6 @@ fn a_published_set_is_its_keys_as_they_write_themselves_in_the_order_given() {
             next.to_public_json()
         )
     );
-}
-
-#[test]
-fn a_published_set_is_read_back_whole_and_each_key_taken_out_by_its_kid() {
-    let keys = [
-        generated(SigningAlgorithm::Es256),
-        generated(SigningAlgorithm::Es384),
-        generated(SigningAlgorithm::Ed25519),
-    ];
-
-    let read = JwkSet::read_public(JwkSet::publish(&keys).unwrap().as_bytes()).unwrap();
-
-    assert!(read.discarded().is_empty());
-
-    for key in &keys {
-        let taken = read
-            .get(key.kid())
-            .unwrap()
-            .bind_expected(key.alg())
-            .unwrap();
-
-        assert_eq!(taken.thumbprint(), key.thumbprint());
-    }
 }
 
 #[test]

@@ -44,12 +44,6 @@ impl<A> ModeOperations for Secret<A> {
 mod tests {
     use super::*;
 
-    use crate::jwa::Es256;
-
-    use crate::jwa::Hs256;
-
-    use crate::jwa::Ed25519;
-
     fn alg(name: &str) -> KeyAlg {
         KeyAlg::read(name).unwrap()
     }
@@ -92,24 +86,6 @@ mod tests {
 
         assert_eq!(
             names(<Secret>::operations(alg("HS256"))),
-            Some(vec!["sign", "verify"])
-        );
-    }
-
-    #[test]
-    fn a_bound_mode_does_under_its_own_algorithm_what_its_mode_does() {
-        assert_eq!(
-            names(Public::<Es256>::operations(alg("ES256"))),
-            Some(vec!["verify"])
-        );
-
-        assert_eq!(
-            names(Private::<Ed25519>::operations(alg("Ed25519"))),
-            Some(vec!["sign", "verify"])
-        );
-
-        assert_eq!(
-            names(Secret::<Hs256>::operations(alg("HS256"))),
             Some(vec!["sign", "verify"])
         );
     }

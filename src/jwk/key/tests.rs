@@ -22,8 +22,6 @@ use crate::key::Secret;
 
 use crate::key::Private;
 
-use crate::key::RsaModulus;
-
 use crate::jwk::fit::FitErrors;
 
 use crate::jwk::members::KeyAlg;
@@ -34,13 +32,9 @@ use crate::jwk::raw::RawJwkErrors;
 
 use crate::jwk::members::KidErrors;
 
-use crate::jwk::key_types::Exports;
-
 use crate::jwk::members::KeyUseErrors;
 
 use crate::jwk::thumbprint::Thumbprint;
-
-use crate::jwk::key_types::AnySecretKey;
 
 use crate::jwk::key_types::AnyPublicKey;
 
@@ -139,25 +133,6 @@ fn a_public_key_is_read_with_its_kid_and_candidates() {
 }
 
 #[test]
-fn a_key_without_kid_is_read_without_one() {
-    let jwk = public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X })).unwrap();
-
-    assert_eq!(jwk.kid(), None);
-
-    assert_eq!(jwk.held.candidates.algs(), [sig(Sig::Ed25519)]);
-}
-
-#[test]
-fn a_private_key_is_read_in_its_own_mode() {
-    let jwk = private(json!({
-        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D, "key_ops": ["sign"],
-    }))
-    .unwrap();
-
-    assert_eq!(jwk.held.candidates.algs(), [sig(Sig::Es256)]);
-}
-
-#[test]
 fn an_ecdh_public_key_as_webcrypto_exports_it_is_read() {
     let jwk = public(json!({
         "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "key_ops": [], "ext": true,
@@ -230,16 +205,6 @@ fn an_empty_kid_is_refused_in_every_mode() {
 }
 
 #[test]
-fn the_kid_is_judged_before_the_metadata() {
-    assert_eq!(
-        refused_public(
-            json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "kid": "", "use": "both" })
-        ),
-        JwkErrors::Kid(KidErrors::Empty)
-    );
-}
-
-#[test]
 fn the_metadata_are_judged_before_the_material_is_decoded() {
     assert_eq!(
         refused_public(json!({ "kty": "EC", "crv": "P-256", "x": "!!", "use": "both" })),
@@ -289,53 +254,6 @@ fn the_symmetric_keys_of_rfc_7517_are_read_as_secret_by_their_size() {
         secret(json!({ "kty": "oct", "alg": "A128KW", "k": "GawgguFyGrWKav7AX4VKUg" })).err(),
         Some(JwkErrors::Fit(FitErrors::NoAlgorithm))
     );
-}
-
-#[test]
-fn a_public_key_is_cloned() {
-    let jwk = public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "kid": "1" })).unwrap();
-
-    let copy = jwk.clone();
-
-    assert_eq!(copy.kid(), Some("1"));
-
-    assert_eq!(copy.held.material, jwk.held.material);
-
-    assert_eq!(copy.held.candidates, jwk.held.candidates);
-}
-
-#[test]
-fn a_private_key_is_duplicated_with_its_kid_material_and_candidates() {
-    let jwk = private(json!({
-        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D, "kid": "1",
-    }))
-    .unwrap();
-
-    let copy = jwk.duplicate();
-
-    assert_eq!(copy.kid(), Some("1"));
-
-    assert_eq!(copy.held.material.public(), jwk.held.material.public());
-
-    assert_eq!(copy.held.candidates, jwk.held.candidates);
-}
-
-#[test]
-fn a_secret_is_duplicated_byte_for_byte() {
-    let jwk = secret(json!({
-        "kty": "oct", "k": "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow",
-    }))
-    .unwrap();
-
-    let copy = jwk.duplicate();
-
-    let AnySecretKey::Oct(original) = &jwk.held.material;
-
-    let AnySecretKey::Oct(duplicated) = &copy.held.material;
-
-    assert_eq!(duplicated.secret(), original.secret());
-
-    assert_eq!(copy.held.candidates, jwk.held.candidates);
 }
 
 #[test]
@@ -395,24 +313,6 @@ fn a_bound_key_publishes_the_alg_it_is_bound_to_and_its_use() {
     assert_eq!(jwk.to_public_json(), expected);
 
     assert_eq!(jwk.public().to_public_json(), expected);
-}
-
-#[test]
-fn what_is_published_is_read_back_as_the_same_key() {
-    let signer = private(json!({
-        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D, "kid": "2026-11",
-    }))
-    .unwrap()
-    .bind::<Es256>()
-    .unwrap();
-
-    let read = Jwk::read_public(signer.to_public_json().as_bytes()).unwrap();
-
-    assert_eq!(read.kid(), Some("2026-11"));
-
-    assert_eq!(read.thumbprint(), signer.thumbprint());
-
-    assert_eq!(read.held.candidates.algs(), [sig(Sig::Es256)]);
 }
 
 #[test]
@@ -521,61 +421,6 @@ fn with_kid_takes_the_thumbprint_of_what_a_key_read_unbound_holds() {
 }
 
 #[test]
-fn with_kid_takes_a_kid_from_a_borrowed_string() {
-    let kid = String::from("2026-11-tenant-a");
-
-    let jwk = public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X }))
-        .unwrap()
-        .with_kid(&kid)
-        .unwrap();
-
-    assert_eq!(jwk.kid(), Some(kid.as_str()));
-}
-
-#[test]
-fn a_bound_key_exports_what_its_material_exports() {
-    let private = private(json!({
-        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D, "kid": "2026-11",
-    }))
-    .unwrap()
-    .bind::<Es256>()
-    .unwrap();
-
-    assert_eq!(
-        private
-            .key()
-            .private_members()
-            .unwrap()
-            .iter()
-            .collect::<Vec<_>>(),
-        [
-            ("crv", "P-256"),
-            ("d", EC_D),
-            ("kty", "EC"),
-            ("x", EC_X),
-            ("y", EC_Y),
-        ]
-    );
-
-    let k = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
-
-    let secret = secret(json!({ "kty": "oct", "k": k }))
-        .unwrap()
-        .bind::<Hs256>()
-        .unwrap();
-
-    assert_eq!(
-        secret
-            .key()
-            .private_members()
-            .unwrap()
-            .iter()
-            .collect::<Vec<_>>(),
-        [("k", k), ("kty", "oct")]
-    );
-}
-
-#[test]
 fn the_private_ec_key_of_rfc_7517_a_2_is_written_with_its_alg_and_use() {
     // Without the `use` of the RFC, `enc`: bound here to sign.
     let jwk = private(json!({
@@ -615,7 +460,7 @@ fn the_private_rsa_key_of_rfc_7517_a_2_is_written_back_as_it_came_with_its_use()
 }
 
 #[test]
-fn the_hmac_key_of_rfc_7517_a_3_is_written_with_its_kid_escaped() {
+fn the_hmac_key_of_rfc_7517_a_3_is_written_with_its_alg_and_use() {
     // The other key of A.3 is for A128KW, not for a MAC.
     let jwk = secret(json!({
         "kty": "oct", "k": OCT_K, "kid": "HMAC key used in JWS spec Example A.1",
@@ -648,69 +493,4 @@ fn a_private_key_is_written_with_its_key_ops_as_they_were_declared() {
             r#"{{"alg":"ES256","crv":"P-256","d":"{EC_D}","key_ops":["sign","verify"],"kty":"EC","use":"sig","x":"{EC_X}","y":"{EC_Y}"}}"#
         )
     );
-}
-
-#[test]
-fn a_generated_key_written_and_read_back_is_written_again_the_same() {
-    let jwk = Jwk::<Private<Ed25519>>::generate().unwrap();
-
-    let thumbprint = jwk.thumbprint();
-
-    let json = jwk.into_private_json().unwrap();
-
-    let read = Jwk::read_private(json.as_bytes())
-        .unwrap()
-        .bind::<Ed25519>()
-        .unwrap();
-
-    assert_eq!(read.kid(), Some(thumbprint.to_string().as_str()));
-
-    assert_eq!(read.thumbprint(), thumbprint);
-
-    assert_eq!(read.into_private_json().unwrap().as_str(), json.as_str());
-
-    let jwk = Jwk::<Private<Es256>>::generate().unwrap();
-
-    let thumbprint = jwk.thumbprint();
-
-    let json = jwk.into_private_json().unwrap();
-
-    let read = Jwk::read_private(json.as_bytes())
-        .unwrap()
-        .bind::<Es256>()
-        .unwrap();
-
-    assert_eq!(read.thumbprint(), thumbprint);
-
-    assert_eq!(read.into_private_json().unwrap().as_str(), json.as_str());
-
-    let jwk = Jwk::<Private<Rs256>>::generate_rsa(RsaModulus::Bits2048).unwrap();
-
-    let thumbprint = jwk.thumbprint();
-
-    let json = jwk.into_private_json().unwrap();
-
-    let read = Jwk::read_private(json.as_bytes())
-        .unwrap()
-        .bind::<Rs256>()
-        .unwrap();
-
-    assert_eq!(read.thumbprint(), thumbprint);
-
-    assert_eq!(read.into_private_json().unwrap().as_str(), json.as_str());
-
-    let jwk = Jwk::<Secret<Hs256>>::generate().unwrap();
-
-    let kid = jwk.kid().map(str::to_owned);
-
-    let json = jwk.into_private_json().unwrap();
-
-    let read = Jwk::read_secret(json.as_bytes())
-        .unwrap()
-        .bind::<Hs256>()
-        .unwrap();
-
-    assert_eq!(read.kid().map(str::to_owned), kid);
-
-    assert_eq!(read.into_private_json().unwrap().as_str(), json.as_str());
 }

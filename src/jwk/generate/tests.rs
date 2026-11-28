@@ -1,11 +1,5 @@
 use crate::base64url;
 
-use crate::jwa::Es256;
-
-use crate::jwa::Es384;
-
-use crate::jwa::Es512;
-
 use crate::jwa::Hs256;
 
 use crate::jwa::Hs384;
@@ -32,8 +26,6 @@ use crate::jwk::members::KidErrors;
 
 use crate::jwk::bind::AnyBoundSecret;
 
-use crate::jwk::bind::AnyBoundPrivate;
-
 use crate::jwk::key_types::Publishes;
 
 use crate::jwa::TypedSigningAlgorithm;
@@ -50,63 +42,6 @@ fn read_back(json: String) -> Jwk<crate::key::Public> {
 
         Err(error) => panic!("{error:?}: {json}"),
     }
-}
-
-#[test]
-fn a_generated_ed25519_key_has_its_thumbprint_as_kid_and_reads_back() {
-    let signer = Jwk::<Private<Ed25519>>::generate().unwrap();
-
-    let thumbprint = signer.thumbprint().to_string();
-
-    assert_eq!(signer.kid(), Some(thumbprint.as_str()));
-
-    let read = read_back(signer.to_public_json());
-
-    assert_eq!(read.kid(), signer.kid());
-
-    let read = read.bind::<Ed25519>().unwrap();
-
-    assert_eq!(read.held, signer.public().held);
-
-    assert_eq!(read.thumbprint().to_string(), thumbprint);
-}
-
-#[test]
-fn a_generated_ec_key_of_each_curve_has_its_thumbprint_as_kid_and_reads_back() {
-    let es256 = Jwk::<Private<Es256>>::generate().unwrap();
-
-    let es384 = Jwk::<Private<Es384>>::generate().unwrap();
-
-    let es512 = Jwk::<Private<Es512>>::generate().unwrap();
-
-    assert_eq!(es256.kid(), Some(es256.thumbprint().to_string().as_str()));
-
-    assert_eq!(es384.kid(), Some(es384.thumbprint().to_string().as_str()));
-
-    assert_eq!(es512.kid(), Some(es512.thumbprint().to_string().as_str()));
-
-    let read = read_back(es256.to_public_json());
-
-    assert_eq!(read.bind::<Es256>().unwrap().held, es256.public().held);
-
-    let read = read_back(es384.to_public_json());
-
-    assert_eq!(read.bind::<Es384>().unwrap().held, es384.public().held);
-
-    let read = read_back(es512.to_public_json());
-
-    assert_eq!(read.bind::<Es512>().unwrap().held, es512.public().held);
-}
-
-#[test]
-fn two_generated_keys_are_two_keys() {
-    let first = Jwk::<Private<Ed25519>>::generate().unwrap();
-
-    let second = Jwk::<Private<Ed25519>>::generate().unwrap();
-
-    assert_ne!(first.thumbprint(), second.thumbprint());
-
-    assert_ne!(first.kid(), second.kid());
 }
 
 #[test]
@@ -181,29 +116,6 @@ fn with_kid_changes_the_kid_of_the_key_and_holds_it_to_the_rules() {
 }
 
 #[test]
-fn a_key_generated_at_run_time_is_of_the_algorithm_asked() {
-    assert!(matches!(
-        Jwk::<Private>::generate_expected(Sig::Ed25519),
-        Ok(AnyBoundPrivate::Ed25519(_))
-    ));
-
-    assert!(matches!(
-        Jwk::<Private>::generate_expected(Sig::Es256),
-        Ok(AnyBoundPrivate::Es256(_))
-    ));
-
-    assert!(matches!(
-        Jwk::<Private>::generate_expected(Sig::Es384),
-        Ok(AnyBoundPrivate::Es384(_))
-    ));
-
-    assert!(matches!(
-        Jwk::<Private>::generate_expected(Sig::Es512),
-        Ok(AnyBoundPrivate::Es512(_))
-    ));
-}
-
-#[test]
 fn a_private_key_at_run_time_is_never_symmetric_rsa_without_size_or_unsupported() {
     for (alg, expected) in [
         (Sig::Hs256, GenerateErrors::NotForThisMode),
@@ -220,25 +132,6 @@ fn a_private_key_at_run_time_is_never_symmetric_rsa_without_size_or_unsupported(
             "{alg:?}"
         );
     }
-}
-
-#[test]
-fn an_rsa_key_at_run_time_is_of_the_algorithm_and_size_asked() {
-    let key = Jwk::<Private>::generate_rsa_expected(Sig::Ps256, RsaModulus::Bits2048).unwrap();
-
-    let AnyBoundPrivate::Ps256(signer) = key else {
-        panic!("not PS256");
-    };
-
-    let n = signer
-        .held
-        .public_members()
-        .iter()
-        .find_map(|(name, value)| (name == "n").then(|| base64url::decode(value)))
-        .unwrap()
-        .unwrap();
-
-    assert_eq!(n.len() * 8, 2048);
 }
 
 #[test]

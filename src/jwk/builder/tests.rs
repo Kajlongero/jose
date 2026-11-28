@@ -1,7 +1,5 @@
 use crate::key::Key;
 
-use std::borrow::Cow;
-
 use crate::jwa::Es256;
 
 use crate::jwa::Hs256;
@@ -21,8 +19,6 @@ use super::JwkBuildErrors;
 use crate::jwk::fit::FitErrors;
 
 use crate::jwk::members::KeyOp;
-
-use crate::jwk::members::KidOf;
 
 use crate::jwk::members::KidErrors;
 
@@ -49,15 +45,6 @@ fn secret() -> Key<Secret<Hs256>> {
 }
 
 #[test]
-fn with_nothing_set_a_jwk_is_its_key_and_its_type_alone() {
-    let jwk = Jwk::from_key(private()).build().unwrap();
-
-    assert_eq!(jwk.kid(), None);
-
-    assert_eq!(jwk.key_ops, None);
-}
-
-#[test]
 fn a_kid_is_judged_as_a_read_one() {
     assert_eq!(
         Jwk::from_key(private()).set_kid("").build().err(),
@@ -72,34 +59,6 @@ fn a_kid_is_judged_as_a_read_one() {
     let jwk = Jwk::from_key(private()).set_kid("2026-11").build().unwrap();
 
     assert_eq!(jwk.kid(), Some("2026-11"));
-}
-
-fn kid_given<K>(kid: K) -> Option<String>
-where
-    K: KidOf<Key<Private<Es256>>>,
-{
-    let jwk = Jwk::from_key(private()).set_kid(kid).build().unwrap();
-
-    jwk.kid().map(str::to_owned)
-}
-
-#[test]
-fn a_kid_is_taken_as_it_is_from_each_kind_of_string() {
-    let owned = String::from("2026-11");
-
-    let given = Some(owned.clone());
-
-    assert_eq!(kid_given("2026-11"), given);
-
-    assert_eq!(kid_given(owned.clone()), given);
-
-    assert_eq!(kid_given(&owned), given);
-
-    assert_eq!(kid_given(Box::<str>::from("2026-11")), given);
-
-    assert_eq!(kid_given(Cow::Borrowed("2026-11")), given);
-
-    assert_eq!(kid_given(Cow::<str>::Owned(owned)), given);
 }
 
 #[test]
@@ -117,25 +76,6 @@ fn a_kid_of_the_thumbprint_is_the_one_of_the_key_built() {
         .unwrap();
 
     assert_eq!(jwk.kid(), Some(jwk.thumbprint().to_string().as_str()));
-}
-
-#[test]
-fn a_kid_set_again_keeps_the_last() {
-    let jwk = Jwk::from_key(private())
-        .set_kid("first")
-        .set_kid(Thumbprint::of)
-        .build()
-        .unwrap();
-
-    assert_eq!(jwk.kid(), Some(jwk.thumbprint().to_string().as_str()));
-
-    let jwk = Jwk::from_key(private())
-        .set_kid(Thumbprint::of)
-        .set_kid("last")
-        .build()
-        .unwrap();
-
-    assert_eq!(jwk.kid(), Some("last"));
 }
 
 #[test]

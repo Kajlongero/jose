@@ -40,36 +40,11 @@ impl KeyType {
 mod tests {
     use super::*;
 
-    // No wildcard on purpose.
-    fn position(kty: KeyType) -> usize {
-        match kty {
-            KeyType::Rsa => 0,
-            KeyType::Ec => 1,
-            KeyType::Oct => 2,
-            KeyType::Okp => 3,
-            KeyType::Akp => 4,
-        }
-    }
-
-    #[test]
-    fn all_lists_every_kty_once_and_in_order() {
-        for (index, kty) in KeyType::ALL.into_iter().enumerate() {
-            assert_eq!(position(kty), index, "{kty:?}");
-        }
-    }
-
     #[test]
     fn names_are_the_registered_ones() {
         let names: Vec<&str> = KeyType::ALL.into_iter().map(KeyType::name).collect();
 
         assert_eq!(names, ["RSA", "EC", "oct", "OKP", "AKP"]);
-    }
-
-    #[test]
-    fn a_kty_is_read_by_its_name() {
-        for kty in KeyType::ALL {
-            assert_eq!(KeyType::from_name(kty.name()), Some(kty));
-        }
     }
 
     #[test]

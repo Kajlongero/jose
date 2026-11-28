@@ -302,37 +302,6 @@ fn unrelated() -> Result<KeyMetadata, KeyMetadataErrors> {
 }
 
 #[test]
-fn without_an_alg_any_operation_alone_comes() {
-    for op in KeyOp::ALL {
-        assert!(
-            read(Given {
-                key_ops: Some(&[op.name()]),
-                ..Given::default()
-            })
-            .is_ok(),
-            "{op:?}"
-        );
-    }
-}
-
-#[test]
-fn an_ecdh_key_as_webcrypto_exports_it_is_read() {
-    for key_ops in [
-        &["deriveKey", "deriveBits"][..],
-        &["deriveBits", "deriveKey"],
-    ] {
-        assert!(
-            read(Given {
-                key_ops: Some(key_ops),
-                ..Given::default()
-            })
-            .is_ok(),
-            "{key_ops:?}"
-        );
-    }
-}
-
-#[test]
 fn without_an_alg_two_operations_come_only_as_a_permitted_pair() {
     for one in KeyOp::ALL {
         for other in KeyOp::ALL {

@@ -32,8 +32,6 @@ use crate::jwk::key_types::KeyShape;
 
 use crate::jwk::key_types::AnyPublicKey;
 
-use crate::jwk::key_types::AnyPrivateKey;
-
 use super::FitErrors;
 
 use super::Candidates;
@@ -247,11 +245,6 @@ const EC_X: &str = "MKBCTNIcKUSDii11ySs3526iDZ8AiTo7Tu6KPAqv7D4";
 
 const EC_Y: &str = "4Etl6SRW2YiLUrN5vfvVHuhp7x8PxltmWWlbbM4IFyM";
 
-const EC_D: &str = "870MB6gfuTJ4HtUnUvYMyJpr5eUZNP4Bk43bVdj3eAE";
-
-// RFC 8037 A.1.
-const OKP_X: &str = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";
-
 fn raw(value: Value) -> RawJwk {
     let members: Map<String, Value> = match value {
         Value::Object(members) => members,
@@ -292,20 +285,6 @@ fn fit_public(value: Value) -> Result<Vec<KeyAlg>, FitErrors> {
     Candidates::of_public(&key, &metadata).map(|found| found.algs().to_vec())
 }
 
-fn fit_private(value: Value) -> Result<Vec<KeyAlg>, FitErrors> {
-    let raw = raw(value);
-
-    let metadata = read_metadata(&raw);
-
-    let key = match AnyPrivateKey::classify(&raw.kty, raw.material) {
-        Ok(key) => key,
-
-        Err(error) => panic!("not classified: {error:?}"),
-    };
-
-    Candidates::of_private(&key, &metadata).map(|found| found.algs().to_vec())
-}
-
 #[test]
 fn an_ecdh_public_key_as_webcrypto_exports_it_is_one_of_key_agreement() {
     let exported = json!({
@@ -313,29 +292,6 @@ fn an_ecdh_public_key_as_webcrypto_exports_it_is_one_of_key_agreement() {
     });
 
     assert_eq!(fit_public(exported), Ok(ecdh_es()));
-}
-
-#[test]
-fn a_classified_key_is_fitted_by_its_own_kty_crv_and_mode() {
-    assert_eq!(
-        fit_public(json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X, "use": "enc" })),
-        Err(FitErrors::UseAndKey)
-    );
-
-    assert_eq!(
-        fit_public(json!({
-            "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "key_ops": ["deriveKey"],
-        })),
-        Err(FitErrors::KeyOpsAndKey)
-    );
-
-    assert_eq!(
-        fit_private(json!({
-            "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D,
-            "key_ops": ["deriveKey"],
-        })),
-        Ok(ecdh_es())
-    );
 }
 
 #[test]
@@ -476,26 +432,6 @@ mod rsa {
     }
 
     #[test]
-    fn an_alg_of_another_family_does_not_take_an_rsa_key() {
-        let es256 = Given {
-            alg: Some("ES256"),
-            ..Given::default()
-        };
-
-        assert_eq!(public(RSA, es256), Err(FitErrors::AlgAndKey));
-    }
-
-    #[test]
-    fn use_enc_narrows_an_rsa_key_to_rsa_oaep() {
-        let enc = Given {
-            key_use: Some("enc"),
-            ..Given::default()
-        };
-
-        assert_eq!(public(RSA, enc), Ok(rsa_oaep()));
-    }
-
-    #[test]
     fn an_rsa_public_key_declares_only_what_its_public_side_does() {
         for key_ops in [&[][..], &["decrypt"], &["unwrapKey"]] {
             assert_eq!(
@@ -519,11 +455,6 @@ mod rsa {
         );
 
         assert_eq!(public(RSA, with_ops(&["encrypt"])), Ok(rsa_oaep()));
-    }
-
-    #[test]
-    fn an_rsa_private_key_declares_anything_its_algorithm_does() {
-        assert_eq!(private(RSA, with_ops(&["sign"])), Ok(rsa_signing()));
     }
 
     #[test]

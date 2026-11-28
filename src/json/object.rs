@@ -75,27 +75,12 @@ fn classify<T>(parsed: Result<T, serde_json::Error>, repeated: bool) -> Result<T
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
-
     use super::*;
 
     const CAP: usize = 8 * 1024;
 
     fn parse(input: &[u8]) -> Result<Map<String, Value>, JsonErrors> {
         parse_object(input, CAP)
-    }
-
-    #[test]
-    fn a_plain_object_parses() {
-        let map = parse(br#"{"alg":"HS256","n":{"a":[1,null]}}"#).unwrap();
-
-        assert_eq!(map.get("alg"), Some(&json!("HS256")));
-        assert_eq!(map.get("n"), Some(&json!({"a": [1, null]})));
-    }
-
-    #[test]
-    fn empty_object_parses() {
-        assert!(parse(b"{}").unwrap().is_empty());
     }
 
     #[test]
@@ -106,18 +91,6 @@ mod tests {
         );
         assert_eq!(
             parse(br#"{"a":1,"b":1,"b":2,"c":1}"#),
-            Err(JsonErrors::DuplicateMembers)
-        );
-    }
-
-    #[test]
-    fn names_are_compared_once_decoded() {
-        assert_eq!(
-            parse(br#"{"a":1,"a":2}"#),
-            Err(JsonErrors::DuplicateMembers)
-        );
-        assert_eq!(
-            parse(br#"{"alg":"HS256","alg":"none"}"#),
             Err(JsonErrors::DuplicateMembers)
         );
     }

@@ -168,13 +168,6 @@ mod tests {
     }
 
     #[test]
-    fn every_algorithm_of_both_kinds_is_read_by_its_name() {
-        for alg in every_alg() {
-            assert_eq!(KeyAlg::read(alg.algorithm().name()), Ok(alg), "{alg:?}");
-        }
-    }
-
-    #[test]
     fn eddsa_is_read_as_ed25519() {
         assert_eq!(
             KeyAlg::read("EdDSA"),

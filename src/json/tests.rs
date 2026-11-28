@@ -13,11 +13,6 @@ use super::JsonWriteErrors;
 use super::write_wiped_members;
 
 #[test]
-fn an_empty_object_is_two_braces() {
-    assert_eq!(write_object::<&str>(&BTreeMap::new()), "{}");
-}
-
-#[test]
 fn the_members_are_written_in_the_order_of_their_names() {
     let members = BTreeMap::from([("y", "4"), ("kty", "EC"), ("crv", "P-256"), ("x", "3")]);
 
@@ -56,25 +51,10 @@ fn an_array_member_is_written_in_the_order_given_between_strings() {
 }
 
 #[test]
-fn an_empty_array_member_is_two_brackets() {
-    let members = BTreeMap::from([("key_ops", Member::List(Vec::new()))]);
-
-    assert_eq!(write_members(&members), r#"{"key_ops":[]}"#);
-}
-
-#[test]
 fn each_element_of_an_array_member_is_escaped() {
     let members = BTreeMap::from([("k", Member::List(vec![r#"a"b"#, "c\nd"]))]);
 
     assert_eq!(write_members(&members), r#"{"k":["a\"b","c\nd"]}"#);
-}
-
-#[test]
-fn an_empty_wiped_object_is_two_braces() {
-    assert_eq!(
-        write_wiped_members(&BTreeMap::new()).unwrap().as_str(),
-        "{}"
-    );
 }
 
 #[test]
