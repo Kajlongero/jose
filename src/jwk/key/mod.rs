@@ -20,6 +20,8 @@ mod common_members;
 
 mod unbound_material;
 
+mod into_private_json;
+
 mod key_public_members;
 
 mod key_private_members;
