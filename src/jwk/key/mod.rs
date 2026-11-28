@@ -12,6 +12,8 @@ mod jwk_holds;
 
 mod to_public;
 
+mod export_errors;
+
 mod to_public_json;
 
 mod common_members;
@@ -28,6 +30,8 @@ mod tests;
 pub use jwk::Jwk;
 
 pub use errors::JwkErrors;
+
+pub use export_errors::ExportErrors;
 
 pub(in crate::jwk) use jwk_holds::JwkHolds;
 

@@ -28,6 +28,8 @@ pub use key::Jwk;
 
 pub use key::JwkErrors;
 
+pub use key::ExportErrors;
+
 pub use builder::JwkBuilder;
 
 pub use builder::JwkBuildErrors;
