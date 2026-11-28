@@ -649,3 +649,63 @@ fn a_published_key_is_bound_back_to_its_alg_by_its_own_word() {
 
     assert_eq!(verifier.kid(), signer.kid());
 }
+
+/// What a private key bound at run time says and writes, held against its own public half.
+fn bound_at_run_time(any: AnyBoundPrivate, alg: SigningAlgorithm) {
+    let name = format!(r#""alg":"{}""#, alg.name());
+
+    let public = any.public();
+
+    assert_eq!(any.alg(), alg);
+
+    assert_eq!(public.alg(), alg);
+
+    assert_eq!(any.thumbprint(), public.thumbprint());
+
+    assert_eq!(any.to_public_json(), public.to_public_json());
+
+    assert!(public.to_public_json().contains(&name), "{name}");
+
+    assert!(any.into_private_json().unwrap().contains(&name), "{name}");
+}
+
+#[test]
+fn a_key_bound_at_run_time_says_its_alg_and_writes_as_the_key_it_holds() {
+    let rsa = rsa_keys().swap_remove(0).1;
+
+    for alg in [
+        SigningAlgorithm::Rs256,
+        SigningAlgorithm::Rs384,
+        SigningAlgorithm::Rs512,
+        SigningAlgorithm::Ps256,
+        SigningAlgorithm::Ps384,
+        SigningAlgorithm::Ps512,
+    ] {
+        bound_at_run_time(private(rsa.clone()).bind_expected(alg).unwrap(), alg);
+    }
+
+    for alg in [
+        SigningAlgorithm::Es256,
+        SigningAlgorithm::Es384,
+        SigningAlgorithm::Es512,
+        SigningAlgorithm::Ed25519,
+    ] {
+        bound_at_run_time(Jwk::<Private>::generate_expected(alg).unwrap(), alg);
+    }
+
+    for alg in [
+        SigningAlgorithm::Hs256,
+        SigningAlgorithm::Hs384,
+        SigningAlgorithm::Hs512,
+    ] {
+        let name = format!(r#""alg":"{}""#, alg.name());
+
+        let any = secret(json!({ "kty": "oct", "k": HMAC_K }))
+            .bind_expected(alg)
+            .unwrap();
+
+        assert_eq!(any.alg(), alg);
+
+        assert!(any.into_private_json().unwrap().contains(&name), "{name}");
+    }
+}

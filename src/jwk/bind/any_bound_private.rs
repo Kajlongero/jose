@@ -1,3 +1,5 @@
+use zeroize::Zeroizing;
+
 use crate::jwa::Es256;
 
 use crate::jwa::Es384;
@@ -21,6 +23,14 @@ use crate::jwa::Ed25519;
 use crate::jwk::key::Jwk;
 
 use crate::key::Private;
+
+use crate::jwk::Thumbprint;
+
+use crate::jwa::SigningAlgorithm;
+
+use crate::jwk::key::ExportErrors;
+
+use crate::jwa::TypedSigningAlgorithm;
 
 use super::any_bound_public::AnyBoundPublic;
 
@@ -74,6 +84,31 @@ impl AnyBoundPrivate {
         }
     }
 
+    /// The algorithm it was bound to at run time: its variant.
+    pub fn alg(&self) -> SigningAlgorithm {
+        match self {
+            Self::Es256(_) => Es256::ALG,
+
+            Self::Es384(_) => Es384::ALG,
+
+            Self::Es512(_) => Es512::ALG,
+
+            Self::Rs256(_) => Rs256::ALG,
+
+            Self::Rs384(_) => Rs384::ALG,
+
+            Self::Rs512(_) => Rs512::ALG,
+
+            Self::Ps256(_) => Ps256::ALG,
+
+            Self::Ps384(_) => Ps384::ALG,
+
+            Self::Ps512(_) => Ps512::ALG,
+
+            Self::Ed25519(_) => Ed25519::ALG,
+        }
+    }
+
     /// The public key of this one, bound to the same algorithm.
     pub fn public(&self) -> AnyBoundPublic {
         match self {
@@ -96,6 +131,97 @@ impl AnyBoundPrivate {
             Self::Ps384(key) => AnyBoundPublic::Ps384(key.public()),
 
             Self::Ps512(key) => AnyBoundPublic::Ps512(key.public()),
+        }
+    }
+
+    /// As [`Jwk::thumbprint`] of the key it holds: the one of its public key.
+    pub fn thumbprint(&self) -> Thumbprint {
+        match self {
+            Self::Es256(key) => key.thumbprint(),
+
+            Self::Es384(key) => key.thumbprint(),
+
+            Self::Es512(key) => key.thumbprint(),
+
+            Self::Rs256(key) => key.thumbprint(),
+
+            Self::Rs384(key) => key.thumbprint(),
+
+            Self::Rs512(key) => key.thumbprint(),
+
+            Self::Ps256(key) => key.thumbprint(),
+
+            Self::Ps384(key) => key.thumbprint(),
+
+            Self::Ps512(key) => key.thumbprint(),
+
+            Self::Ed25519(key) => key.thumbprint(),
+        }
+    }
+
+    /// As [`Jwk::to_public_json`] of the key it holds: the JWK of its public key, to publish.
+    pub fn to_public_json(&self) -> String {
+        match self {
+            Self::Es256(key) => key.to_public_json(),
+
+            Self::Es384(key) => key.to_public_json(),
+
+            Self::Es512(key) => key.to_public_json(),
+
+            Self::Rs256(key) => key.to_public_json(),
+
+            Self::Rs384(key) => key.to_public_json(),
+
+            Self::Rs512(key) => key.to_public_json(),
+
+            Self::Ps256(key) => key.to_public_json(),
+
+            Self::Ps384(key) => key.to_public_json(),
+
+            Self::Ps512(key) => key.to_public_json(),
+
+            Self::Ed25519(key) => key.to_public_json(),
+        }
+    }
+
+    /// Its private JWK, as [`Jwk::into_private_json`] of the key it holds: the algorithm chosen at
+    /// run time is the one written as its `alg`. It takes the key.
+    ///
+    /// ```
+    /// use kauthnz_jose::jwk::Jwk;
+    ///
+    /// use kauthnz_jose::key::Private;
+    ///
+    /// use kauthnz_jose::jwa::SigningAlgorithm;
+    ///
+    /// let signer = Jwk::<Private>::generate_expected(SigningAlgorithm::Es256)?;
+    ///
+    /// let json = signer.into_private_json()?;
+    ///
+    /// assert!(json.contains(r#""alg":"ES256""#));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn into_private_json(self) -> Result<Zeroizing<String>, ExportErrors> {
+        match self {
+            Self::Es256(key) => key.into_private_json(),
+
+            Self::Es384(key) => key.into_private_json(),
+
+            Self::Es512(key) => key.into_private_json(),
+
+            Self::Rs256(key) => key.into_private_json(),
+
+            Self::Rs384(key) => key.into_private_json(),
+
+            Self::Rs512(key) => key.into_private_json(),
+
+            Self::Ps256(key) => key.into_private_json(),
+
+            Self::Ps384(key) => key.into_private_json(),
+
+            Self::Ps512(key) => key.into_private_json(),
+
+            Self::Ed25519(key) => key.into_private_json(),
         }
     }
 }
