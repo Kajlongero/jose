@@ -6,6 +6,8 @@ use crate::jwa::Es256;
 
 use crate::jwa::Hs256;
 
+use crate::jwa::Rs256;
+
 use crate::jwa::Ed25519;
 
 use crate::jwa::Algorithm;
@@ -19,6 +21,8 @@ use crate::key::Public;
 use crate::key::Secret;
 
 use crate::key::Private;
+
+use crate::key::RsaModulus;
 
 use crate::jwk::fit::FitErrors;
 
@@ -59,6 +63,27 @@ const EC_D: &str = "870MB6gfuTJ4HtUnUvYMyJpr5eUZNP4Bk43bVdj3eAE";
 
 // RFC 8037 A.1.
 const OKP_X: &str = "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo";
+
+// RFC 7517 A.2, the RSA key.
+const RSA_N: &str = "0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw";
+
+const RSA_E: &str = "AQAB";
+
+const RSA_D: &str = "X4cTteJY_gn4FYPsXB8rdXix5vwsg1FLN5E3EaG6RJoVH-HLLKD9M7dx5oo7GURknchnrRweUkC7hT5fJLM0WbFAKNLWY2vv7B6NqXSzUvxT0_YSfqijwp3RTzlBaCxWp4doFk5N2o8Gy_nHNKroADIkJ46pRUohsXywbReAdYaMwFs9tv8d_cPVY3i07a3t8MN6TNwm0dSawm9v47UiCl3Sk5ZiG7xojPLu4sbg1U2jx4IBTNBznbJSzFHK66jT8bgkuqsk0GjskDJk19Z4qwjwbsnn4j2WBii3RL-Us2lGVkY8fkFzme1z0HbIkfz0Y6mqnOYtqc0X4jfcKoAC8Q";
+
+const RSA_P: &str = "83i-7IvMGXoMXCskv73TKr8637FiO7Z27zv8oj6pbWUQyLPQBQxtPVnwD20R-60eTDmD2ujnMt5PoqMrm8RfmNhVWDtjjMmCMjOpSXicFHj7XOuVIYQyqVWlWEh6dN36GVZYk93N8Bc9vY41xy8B9RzzOGVQzXvNEvn7O0nVbfs";
+
+const RSA_Q: &str = "3dfOR9cuYq-0S-mkFLzgItgMEfFzB2q3hWehMuG0oCuqnb3vobLyumqjVZQO1dIrdwgTnCdpYzBcOfW5r370AFXjiWft_NGEiovonizhKpo9VVS78TzFgxkIdrecRezsZ-1kYd_s1qDbxtkDEgfAITAG9LUnADun4vIcb6yelxk";
+
+const RSA_DP: &str = "G4sPXkc6Ya9y8oJW9_ILj4xuppu0lzi_H7VTkS8xj5SdX3coE0oimYwxIi2emTAue0UOa5dpgFGyBJ4c8tQ2VF402XRugKDTP8akYhFo5tAA77Qe_NmtuYZc3C3m3I24G2GvR5sSDxUyAN2zq8Lfn9EUms6rY3Ob8YeiKkTiBj0";
+
+const RSA_DQ: &str = "s9lAH9fggBsoFR8Oac2R_E2gw282rT2kGOAhvIllETE1efrA6huUUvMfBcMpn8lqeW6vzznYY5SSQF7pMdC_agI3nG8Ibp1BUb0JUiraRNqUfLhcQb_d9GF4Dh7e74WbRsobRonujTYN1xCaP6TO61jvWrX-L18txXw494Q_cgk";
+
+const RSA_QI: &str = "GyM_p6JrXySiz1toFgKbWV-JdI3jQ4ypu9rbMWx3rQJBfmt0FoYzgUIZEVFEcOqwemRN81zoDAaa-Bk0KWNGDjJHZDdDmFhW3AN7lI-puxk_mHZGJ11rxyR8O55XLSe3SPmRfKwZI6yU24ZxvQKFYItdldUKGzO6Ia6zTKhAVRU";
+
+// RFC 7517 A.3, the HMAC key of RFC 7515 A.1.
+const OCT_K: &str =
+    "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow";
 
 fn bytes(value: Value) -> Vec<u8> {
     value.to_string().into_bytes()
@@ -548,4 +573,144 @@ fn a_bound_key_exports_what_its_material_exports() {
             .collect::<Vec<_>>(),
         [("k", k), ("kty", "oct")]
     );
+}
+
+#[test]
+fn the_private_ec_key_of_rfc_7517_a_2_is_written_with_its_alg_and_use() {
+    // Without the `use` of the RFC, `enc`: bound here to sign.
+    let jwk = private(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D, "kid": "1",
+    }))
+    .unwrap()
+    .bind::<Es256>()
+    .unwrap();
+
+    assert_eq!(
+        jwk.into_private_json().unwrap().as_str(),
+        format!(
+            r#"{{"alg":"ES256","crv":"P-256","d":"{EC_D}","kid":"1","kty":"EC","use":"sig","x":"{EC_X}","y":"{EC_Y}"}}"#
+        )
+    );
+}
+
+#[test]
+fn the_private_rsa_key_of_rfc_7517_a_2_is_written_back_as_it_came_with_its_use() {
+    let source = json!({
+        "kty": "RSA", "n": RSA_N, "e": RSA_E, "d": RSA_D, "p": RSA_P, "q": RSA_Q,
+        "dp": RSA_DP, "dq": RSA_DQ, "qi": RSA_QI, "alg": "RS256", "kid": "2011-04-29",
+    });
+
+    let jwk = private(source.clone()).unwrap().bind::<Rs256>().unwrap();
+
+    let written: Value = serde_json::from_str(&jwk.into_private_json().unwrap()).unwrap();
+
+    let mut expected = source;
+
+    expected
+        .as_object_mut()
+        .unwrap()
+        .insert("use".to_owned(), json!("sig"));
+
+    assert_eq!(written, expected);
+}
+
+#[test]
+fn the_hmac_key_of_rfc_7517_a_3_is_written_with_its_kid_escaped() {
+    // The other key of A.3 is for A128KW, not for a MAC.
+    let jwk = secret(json!({
+        "kty": "oct", "k": OCT_K, "kid": "HMAC key used in JWS spec Example A.1",
+    }))
+    .unwrap()
+    .bind::<Hs256>()
+    .unwrap();
+
+    assert_eq!(
+        jwk.into_private_json().unwrap().as_str(),
+        format!(
+            r#"{{"alg":"HS256","k":"{OCT_K}","kid":"HMAC key used in JWS spec Example A.1","kty":"oct","use":"sig"}}"#
+        )
+    );
+}
+
+#[test]
+fn a_private_key_is_written_with_its_key_ops_as_they_were_declared() {
+    let jwk = private(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D,
+        "key_ops": ["sign", "verify"],
+    }))
+    .unwrap()
+    .bind::<Es256>()
+    .unwrap();
+
+    assert_eq!(
+        jwk.into_private_json().unwrap().as_str(),
+        format!(
+            r#"{{"alg":"ES256","crv":"P-256","d":"{EC_D}","key_ops":["sign","verify"],"kty":"EC","use":"sig","x":"{EC_X}","y":"{EC_Y}"}}"#
+        )
+    );
+}
+
+#[test]
+fn a_generated_key_written_and_read_back_is_written_again_the_same() {
+    let jwk = Jwk::<Private<Ed25519>>::generate().unwrap();
+
+    let thumbprint = jwk.thumbprint();
+
+    let json = jwk.into_private_json().unwrap();
+
+    let read = Jwk::read_private(json.as_bytes())
+        .unwrap()
+        .bind::<Ed25519>()
+        .unwrap();
+
+    assert_eq!(read.kid(), Some(thumbprint.to_string().as_str()));
+
+    assert_eq!(read.thumbprint(), thumbprint);
+
+    assert_eq!(read.into_private_json().unwrap().as_str(), json.as_str());
+
+    let jwk = Jwk::<Private<Es256>>::generate().unwrap();
+
+    let thumbprint = jwk.thumbprint();
+
+    let json = jwk.into_private_json().unwrap();
+
+    let read = Jwk::read_private(json.as_bytes())
+        .unwrap()
+        .bind::<Es256>()
+        .unwrap();
+
+    assert_eq!(read.thumbprint(), thumbprint);
+
+    assert_eq!(read.into_private_json().unwrap().as_str(), json.as_str());
+
+    let jwk = Jwk::<Private<Rs256>>::generate_rsa(RsaModulus::Bits2048).unwrap();
+
+    let thumbprint = jwk.thumbprint();
+
+    let json = jwk.into_private_json().unwrap();
+
+    let read = Jwk::read_private(json.as_bytes())
+        .unwrap()
+        .bind::<Rs256>()
+        .unwrap();
+
+    assert_eq!(read.thumbprint(), thumbprint);
+
+    assert_eq!(read.into_private_json().unwrap().as_str(), json.as_str());
+
+    let jwk = Jwk::<Secret<Hs256>>::generate().unwrap();
+
+    let kid = jwk.kid().map(str::to_owned);
+
+    let json = jwk.into_private_json().unwrap();
+
+    let read = Jwk::read_secret(json.as_bytes())
+        .unwrap()
+        .bind::<Hs256>()
+        .unwrap();
+
+    assert_eq!(read.kid().map(str::to_owned), kid);
+
+    assert_eq!(read.into_private_json().unwrap().as_str(), json.as_str());
 }
