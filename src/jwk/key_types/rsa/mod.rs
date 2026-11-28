@@ -6,6 +6,8 @@ mod decoding;
 
 mod rsa_public_members;
 
+mod rsa_private_members;
+
 mod rsa_private_key_members;
 
 #[cfg(test)]

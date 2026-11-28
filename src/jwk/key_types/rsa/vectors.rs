@@ -17,6 +17,8 @@ use crate::key::material::RsaPrivateKey;
 
 use super::RsaPrivateKeyMembers;
 
+use super::super::private_members::Exports;
+
 use super::super::public_members::Publishes;
 
 /// RFC 7515 A.2, RFC 7516 A.1.3 and A.2.3, RFC 7520 3.4, 5.1.1, 5.2.1 (4096 bits) and 6.1.
@@ -76,6 +78,29 @@ fn every_key_is_read_with_its_public_key(source: &str) {
     }
 }
 
+fn every_key_is_written_back_as_it_came(source: &str) {
+    for key in keys(source) {
+        let members = read(&key).private_members().unwrap();
+
+        assert_eq!(
+            members.iter().collect::<Vec<_>>(),
+            [
+                ("d", member(&key, "d")),
+                ("dp", member(&key, "dp")),
+                ("dq", member(&key, "dq")),
+                ("e", member(&key, "e")),
+                ("kty", "RSA"),
+                ("n", member(&key, "n")),
+                ("p", member(&key, "p")),
+                ("q", member(&key, "q")),
+                ("qi", member(&key, "qi")),
+            ],
+            "{}",
+            member(&key, "source")
+        );
+    }
+}
+
 #[test]
 fn every_private_key_of_the_rfcs_is_read() {
     every_key_is_read_with_its_public_key(RFC_KEYS);
@@ -84,6 +109,16 @@ fn every_private_key_of_the_rfcs_is_read() {
 #[test]
 fn every_independently_generated_key_is_read() {
     every_key_is_read_with_its_public_key(GENERATED_KEYS);
+}
+
+#[test]
+fn every_private_key_of_the_rfcs_is_written_back_as_it_came() {
+    every_key_is_written_back_as_it_came(RFC_KEYS);
+}
+
+#[test]
+fn every_independently_generated_key_is_written_back_as_it_came() {
+    every_key_is_written_back_as_it_came(GENERATED_KEYS);
 }
 
 #[test]

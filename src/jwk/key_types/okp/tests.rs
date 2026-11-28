@@ -10,6 +10,8 @@ use super::OkpPublicKey;
 
 use super::OkpPrivateKey;
 
+use super::super::private_members::Exports;
+
 use super::super::public_members::Publishes;
 
 use super::super::classification::ClassificationErrors;
@@ -227,5 +229,17 @@ fn a_private_key_writes_the_members_of_its_public_key() {
     assert_eq!(
         private("Ed25519", X, D).unwrap().public().public_members(),
         public("Ed25519", X).unwrap().public_members()
+    );
+}
+
+#[test]
+fn an_ed25519_private_key_writes_the_members_of_rfc_8037_a_1() {
+    let OkpPrivateKey::Ed25519(key) = private("Ed25519", X, D).unwrap();
+
+    let members = key.private_members().unwrap();
+
+    assert_eq!(
+        members.iter().collect::<Vec<_>>(),
+        [("crv", "Ed25519"), ("d", D), ("kty", "OKP"), ("x", X)]
     );
 }

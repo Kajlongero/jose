@@ -2,6 +2,8 @@ mod read;
 
 mod errors;
 
+mod oct_secret_members;
+
 #[cfg(test)]
 mod tests;
 

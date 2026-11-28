@@ -1,3 +1,5 @@
+use p256::NistP256;
+
 use p384::NistP384;
 
 use p521::NistP521;
@@ -22,7 +24,11 @@ use super::EcPublicKey;
 
 use super::EcPrivateKey;
 
+use super::super::private_members::Exports;
+
 use super::super::public_members::Publishes;
+
+use super::super::private_members::PrivateMembers;
 
 use super::super::classification::ClassificationErrors;
 
@@ -67,6 +73,37 @@ where
         .as_affine();
 
     (b64(&point.x()), b64(&point.y()), b64(&d))
+}
+
+/// `(x, y, d)` of a key of curve `C` whose `d` starts with two zero bytes.
+fn key_with_leading_zeros<C>() -> (String, String, String)
+where
+    C: CurveArithmetic,
+{
+    let mut d = vec![0x11; C::FieldBytesSize::USIZE];
+
+    for byte in d.iter_mut().take(2) {
+        *byte = 0;
+    }
+
+    let point = *SecretKey::<C>::from_slice(&d)
+        .unwrap()
+        .public_key()
+        .as_affine();
+
+    (b64(&point.x()), b64(&point.y()), b64(&d))
+}
+
+/// What the material of any curve exports: the enum is of what was read unbound.
+fn exported(private: &EcPrivateKey) -> PrivateMembers {
+    match private {
+        EcPrivateKey::P256(key) => key.private_members(),
+
+        EcPrivateKey::P384(key) => key.private_members(),
+
+        EcPrivateKey::P521(key) => key.private_members(),
+    }
+    .unwrap()
 }
 
 #[test]
@@ -324,4 +361,40 @@ fn a_p521_coordinate_keeps_its_leading_zero_byte() {
             .iter()
             .any(|(name, value)| name == "x" && value == x)
     );
+}
+
+#[test]
+fn a_p256_private_key_writes_the_members_of_rfc_7517_a_2() {
+    let members = exported(&private("P-256", X, Y, D).unwrap());
+
+    assert_eq!(
+        members.iter().collect::<Vec<_>>(),
+        [
+            ("crv", "P-256"),
+            ("d", D),
+            ("kty", "EC"),
+            ("x", X),
+            ("y", Y)
+        ]
+    );
+}
+
+#[test]
+fn d_is_written_the_full_size_of_its_field_leading_zeros_kept() {
+    for (crv, size, (x, y, d)) in [
+        ("P-256", 32, key_with_leading_zeros::<NistP256>()),
+        ("P-384", 48, key_with_leading_zeros::<NistP384>()),
+        ("P-521", 66, key_with_leading_zeros::<NistP521>()),
+    ] {
+        let members = exported(&private(crv, &x, &y, &d).unwrap());
+
+        let written = members
+            .iter()
+            .find(|(name, _)| *name == "d")
+            .map(|(_, value)| value);
+
+        assert_eq!(written, Some(d.as_str()), "{crv}");
+
+        assert_eq!(decoded(&d).len(), size, "{crv}");
+    }
 }

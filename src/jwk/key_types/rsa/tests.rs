@@ -16,6 +16,8 @@ use crate::key::material::RsaPrivateKey;
 
 use super::RsaPrivateKeyMembers;
 
+use super::super::private_members::Exports;
+
 use super::super::public_members::Publishes;
 
 use super::super::classification::ClassificationErrors;
@@ -224,5 +226,25 @@ fn what_the_key_is_comes_through_as_its_kind() {
     assert_eq!(
         Members::rfc().with("d", N.to_owned()).private().err(),
         Some(ClassificationErrors::RsaKey(RsaKeyErrors::KeyMismatch))
+    );
+}
+
+#[test]
+fn an_rsa_private_key_writes_the_members_of_rfc_7517_a_2() {
+    let members = Members::rfc().private().unwrap().private_members().unwrap();
+
+    assert_eq!(
+        members.iter().collect::<Vec<_>>(),
+        [
+            ("d", D),
+            ("dp", DP),
+            ("dq", DQ),
+            ("e", E),
+            ("kty", "RSA"),
+            ("n", N),
+            ("p", P),
+            ("q", Q),
+            ("qi", QI),
+        ]
     );
 }

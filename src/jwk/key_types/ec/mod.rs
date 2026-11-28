@@ -10,6 +10,8 @@ mod ec_private_key;
 
 mod ec_curve_public_members;
 
+mod ec_curve_private_members;
+
 #[cfg(test)]
 mod tests;
 

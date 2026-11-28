@@ -10,6 +10,8 @@ use super::OkpPublicKey;
 
 use super::OkpPrivateKey;
 
+use super::super::private_members::Exports;
+
 use super::super::public_members::Publishes;
 
 const RFC8032_KEYS: &str = include_str!("../../../../testdata/okp/rfc8032_ed25519_keys.json");
@@ -49,5 +51,20 @@ fn every_ed25519_key_pair_of_rfc_8032_is_read_and_written_back_as_it_came() {
             serde_json::from_str(&public.public_members().thumbprint_json()).unwrap();
 
         assert_eq!(written.get("x"), key.get("x"), "{source}");
+
+        let OkpPrivateKey::Ed25519(material) = &private;
+
+        let exported = material.private_members().unwrap();
+
+        assert_eq!(
+            exported.iter().collect::<Vec<_>>(),
+            [
+                ("crv", "Ed25519"),
+                ("d", member(key, "d")),
+                ("kty", "OKP"),
+                ("x", member(key, "x")),
+            ],
+            "{source}"
+        );
     }
 }

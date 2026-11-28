@@ -4,6 +4,8 @@ use super::read_secret;
 
 use crate::key::material::OctKeyErrors;
 
+use super::super::private_members::Exports;
+
 use super::super::classification::ClassificationErrors;
 
 // RFC 7517 A.3: the A128KW key and the HMAC key of RFC 7515 A.1.
@@ -59,4 +61,16 @@ fn what_the_key_is_comes_through_as_its_kind() {
         refused(""),
         ClassificationErrors::OctKey(OctKeyErrors::Empty)
     );
+}
+
+#[test]
+fn a_secret_writes_its_kty_and_the_k_of_rfc_7517_a_3() {
+    for k in [K_16, K_64] {
+        let members = read_secret(k).unwrap().private_members().unwrap();
+
+        assert_eq!(
+            members.iter().collect::<Vec<_>>(),
+            [("k", k), ("kty", "oct")]
+        );
+    }
 }

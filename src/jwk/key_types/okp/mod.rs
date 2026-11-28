@@ -10,6 +10,8 @@ mod okp_private_key;
 
 mod ed25519_public_members;
 
+mod ed25519_private_members;
+
 #[cfg(test)]
 mod tests;
 
