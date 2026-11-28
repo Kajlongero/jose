@@ -30,6 +30,8 @@ use crate::jwk::raw::RawJwkErrors;
 
 use crate::jwk::members::KidErrors;
 
+use crate::jwk::key_types::Exports;
+
 use crate::jwk::members::KeyUseErrors;
 
 use crate::jwk::thumbprint::Thumbprint;
@@ -503,4 +505,47 @@ fn with_kid_takes_a_kid_from_a_borrowed_string() {
         .unwrap();
 
     assert_eq!(jwk.kid(), Some(kid.as_str()));
+}
+
+#[test]
+fn a_bound_key_exports_what_its_material_exports() {
+    let private = private(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D, "kid": "2026-11",
+    }))
+    .unwrap()
+    .bind::<Es256>()
+    .unwrap();
+
+    assert_eq!(
+        private
+            .key()
+            .private_members()
+            .unwrap()
+            .iter()
+            .collect::<Vec<_>>(),
+        [
+            ("crv", "P-256"),
+            ("d", EC_D),
+            ("kty", "EC"),
+            ("x", EC_X),
+            ("y", EC_Y),
+        ]
+    );
+
+    let k = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+
+    let secret = secret(json!({ "kty": "oct", "k": k }))
+        .unwrap()
+        .bind::<Hs256>()
+        .unwrap();
+
+    assert_eq!(
+        secret
+            .key()
+            .private_members()
+            .unwrap()
+            .iter()
+            .collect::<Vec<_>>(),
+        [("k", k), ("kty", "oct")]
+    );
 }

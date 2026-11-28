@@ -20,6 +20,8 @@ mod unbound_material;
 
 mod key_public_members;
 
+mod key_private_members;
+
 #[cfg(test)]
 mod tests;
 
