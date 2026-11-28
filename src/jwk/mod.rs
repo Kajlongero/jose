@@ -40,6 +40,8 @@ pub use set::GetErrors;
 
 pub use set::JwkSetErrors;
 
+pub use set::PublishErrors;
+
 pub use set::DiscardedKey;
 
 pub use bind::BindErrors;

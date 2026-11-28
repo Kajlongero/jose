@@ -8,7 +8,17 @@ use super::DiscardedKey;
 
 use super::GetErrors;
 
+use crate::key::Private;
+
+use super::PublishErrors;
+
+use crate::jwk::key::Jwk;
+
 use super::constants::MAX_KEYS;
+
+use crate::jwk::AnyBoundPublic;
+
+use crate::jwa::SigningAlgorithm;
 
 use super::entries::entries;
 
@@ -460,4 +470,84 @@ fn a_key_taken_out_leaves_the_set_as_it_was() {
     assert_eq!(kids(&set), [Some("a"), Some("b")]);
 
     assert_eq!(taken.thumbprint(), set.get(Some("a")).unwrap().thumbprint());
+}
+
+fn generated(alg: SigningAlgorithm) -> AnyBoundPublic {
+    Jwk::<Private>::generate_expected(alg).unwrap().public()
+}
+
+/// RFC 8037 A.2, without a `kid`.
+fn without_kid() -> AnyBoundPublic {
+    let jwk = json!({ "kty": "OKP", "crv": "Ed25519", "x": OKP_X });
+
+    Jwk::read_public(jwk.to_string().as_bytes())
+        .unwrap()
+        .bind_expected(SigningAlgorithm::Ed25519)
+        .unwrap()
+}
+
+#[test]
+fn a_published_set_is_its_keys_as_they_write_themselves_in_the_order_given() {
+    let current = generated(SigningAlgorithm::Es256);
+
+    let next = generated(SigningAlgorithm::Ed25519);
+
+    assert_eq!(
+        JwkSet::publish(&[current.clone(), next.clone()]).unwrap(),
+        format!(
+            r#"{{"keys":[{},{}]}}"#,
+            current.to_public_json(),
+            next.to_public_json()
+        )
+    );
+}
+
+#[test]
+fn a_published_set_is_read_back_whole_and_each_key_taken_out_by_its_kid() {
+    let keys = [
+        generated(SigningAlgorithm::Es256),
+        generated(SigningAlgorithm::Es384),
+        generated(SigningAlgorithm::Ed25519),
+    ];
+
+    let read = JwkSet::read_public(JwkSet::publish(&keys).unwrap().as_bytes()).unwrap();
+
+    assert!(read.discarded().is_empty());
+
+    for key in &keys {
+        let taken = read
+            .get(key.kid())
+            .unwrap()
+            .bind_expected(key.alg())
+            .unwrap();
+
+        assert_eq!(taken.thumbprint(), key.thumbprint());
+    }
+}
+
+#[test]
+fn a_set_of_one_key_is_published_without_its_kid() {
+    assert!(JwkSet::publish(&[without_kid()]).is_ok());
+}
+
+#[test]
+fn what_its_reader_would_refuse_is_not_published() {
+    let key = generated(SigningAlgorithm::Es256);
+
+    assert_eq!(JwkSet::publish(&[]).err(), Some(PublishErrors::Empty));
+
+    assert_eq!(
+        JwkSet::publish(&vec![key.clone(); MAX_KEYS + 1]).err(),
+        Some(PublishErrors::TooManyKeys)
+    );
+
+    assert_eq!(
+        JwkSet::publish(&[key.clone(), without_kid()]).err(),
+        Some(PublishErrors::MissingKid { index: 1 })
+    );
+
+    assert_eq!(
+        JwkSet::publish(&[key.clone(), key]).err(),
+        Some(PublishErrors::DuplicateKid { index: 1 })
+    );
 }

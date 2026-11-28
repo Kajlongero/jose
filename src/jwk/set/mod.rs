@@ -10,6 +10,8 @@ mod entries;
 
 mod jwk_set;
 
+mod publish;
+
 mod constants;
 
 mod get_errors;
@@ -17,6 +19,8 @@ mod get_errors;
 mod discarded_key;
 
 mod secret_members;
+
+mod publish_errors;
 
 #[cfg(test)]
 mod tests;
@@ -28,3 +32,5 @@ pub use errors::JwkSetErrors;
 pub use get_errors::GetErrors;
 
 pub use discarded_key::DiscardedKey;
+
+pub use publish_errors::PublishErrors;
