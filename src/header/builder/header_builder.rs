@@ -1,0 +1,252 @@
+use crate::header::typ::TokenType;
+
+use crate::header::cty::ContentType;
+
+use crate::header::targets::HeaderTarget;
+
+use crate::header::protected_header::ProtectedHeader;
+
+use crate::header::media_type::is_media_type;
+
+struct HeaderBuilder<D: HeaderTarget> {
+    header: ProtectedHeader,
+
+    _target: D,
+}
+
+impl<D: HeaderTarget> HeaderBuilder<D> {
+    pub(crate) fn new(target: D) -> Self {
+        Self {
+            header: ProtectedHeader::default(),
+
+            _target: target,
+        }
+    }
+
+    /// The `kid` of the header, which wins over the signer's. Without it the header takes the
+    /// signer's, if it has one: a signer made from a JWK carries the key's, one made from raw
+    /// bytes has none. A hint to find the key, never enough by itself to choose it
+    /// (RFC 7515 §4.1.4).
+    pub fn kid<K: Into<String>>(mut self, kid: K) -> HeaderBuilder<D> {
+        self.header.kid = Some(kid.into());
+
+        self
+    }
+
+    /// Must be `https` (RFC 7515 §4.1.2).
+    pub fn jku(mut self, url: impl Into<String>) -> HeaderBuilder<D> {
+        self.header.jku = Some(url.into());
+
+        self
+    }
+
+    /// Must be `https` (RFC 7515 §4.1.5).
+    pub fn x5u(mut self, url: impl Into<String>) -> HeaderBuilder<D> {
+        self.header.x5u = Some(url.into());
+
+        self
+    }
+
+    /// DER certificates, the one holding the signing key first (RFC 7515 §4.1.6).
+    pub fn x5c(mut self, chain: Vec<Vec<u8>>) -> HeaderBuilder<D> {
+        self.header.x5c = Some(chain);
+
+        self
+    }
+
+    /// SHA-1 of the DER certificate (RFC 7515 §4.1.7).
+    pub fn x5t(mut self, thumbprint: &[u8; 20]) -> HeaderBuilder<D> {
+        self.header.x5t = Some(*thumbprint);
+
+        self
+    }
+
+    /// SHA-256 of the DER certificate (RFC 7515 §4.1.8).
+    pub fn x5t_s256(mut self, thumbprint: &[u8; 32]) -> HeaderBuilder<D> {
+        self.header.x5t_s256 = Some(*thumbprint);
+
+        self
+    }
+
+    /// A header parameter of your own. A registered name, an empty one or a repeated one is
+    /// refused when signing.
+    pub fn param(mut self, name: &'static str, value: impl Into<String>) -> HeaderBuilder<D> {
+        self.header.extra.push((name, Into::into(value)));
+
+        self
+    }
+
+    /// Like [`param`](Self::param), and also listed in `crit`: a recipient that does not
+    /// understand it must reject the JWS (RFC 7515 §4.1.11).
+    pub fn critical_param(
+        mut self,
+        name: &'static str,
+        value: impl Into<String>,
+    ) -> HeaderBuilder<D> {
+        self.header.crit.push(name);
+
+        self.param(name, value)
+    }
+}
+
+impl<D: HeaderTarget> HeaderBuilder<D> {
+    /// `T::TYP` must be a media type, or the crate that calls this does not build. `cargo
+    /// check` does not catch it; `cargo build` and `cargo test` do.
+    ///
+    /// ```compile_fail
+    /// use kauthnz_josev2::jws::{Jws, TokenType};
+    ///
+    /// struct Bad;
+    ///
+    /// impl TokenType for Bad {
+    ///     const TYP: &'static str = "at jwt";
+    /// }
+    ///
+    /// let _ = Jws::signer().headers().typ::<Bad>();
+    /// ```
+    ///
+    /// ```
+    /// use kauthnz_josev2::jws::{Jws, TokenType};
+    ///
+    /// struct AccessToken;
+    ///
+    /// impl TokenType for AccessToken {
+    ///     const TYP: &'static str = "at+jwt";
+    /// }
+    ///
+    /// let _ = Jws::signer().headers().typ::<AccessToken>();
+    /// ```
+    pub fn typ<T: TokenType>(mut self) -> HeaderBuilder<D> {
+        const { assert!(is_media_type(T::TYP), "TokenType::TYP is not a media type") };
+
+        self.header.typ = Some(T::TYP);
+
+        self
+    }
+
+    /// Same check as [`typ`](Self::typ), on `C::CTY`.
+    ///
+    /// ```compile_fail
+    /// use kauthnz_josev2::jws::{ContentType, Jws};
+    ///
+    /// struct Bad;
+    ///
+    /// impl ContentType for Bad {
+    ///     const CTY: &'static str = "";
+    /// }
+    ///
+    /// let _ = Jws::signer().headers().cty::<Bad>();
+    /// ```
+    pub fn cty<C: ContentType>(mut self) -> HeaderBuilder<D> {
+        const {
+            assert!(
+                is_media_type(C::CTY),
+                "ContentType::CTY is not a media type"
+            )
+        };
+
+        self.header.cty = Some(C::CTY);
+
+        self
+    }
+}
+
+impl<D: HeaderTarget> HeaderBuilder<D> {
+    pub(crate) fn into_header(self) -> ProtectedHeader {
+        self.header
+    }
+
+    pub(crate) fn into_parts(self) -> (ProtectedHeader, D) {
+        (self.header, self._target)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::header::targets::Sealed as HeaderTargetSealed;
+
+    use crate::header::typ::TokenType;
+
+    use crate::header::cty::ContentType;
+
+    use super::*;
+
+    /// A target of the tests' own, so the builder is tested without either side.
+    #[derive(Debug)]
+    struct ForTests;
+
+    impl HeaderTargetSealed for ForTests {}
+
+    impl HeaderTarget for ForTests {}
+
+    fn headers() -> HeaderBuilder<ForTests> {
+        HeaderBuilder::new(ForTests)
+    }
+
+    struct AccessToken;
+
+    impl TokenType for AccessToken {
+        const TYP: &'static str = "at+jwt";
+    }
+
+    struct NestedJwt;
+
+    impl ContentType for NestedJwt {
+        const CTY: &'static str = "JWT";
+    }
+
+    #[test]
+    fn typ_and_cty_come_from_the_marker_types() {
+        let header = headers().typ::<AccessToken>().cty::<NestedJwt>().header;
+
+        assert_eq!(header.typ, Some("at+jwt"));
+        assert_eq!(header.cty, Some("JWT"));
+    }
+
+    #[test]
+    fn every_setter_lands_in_its_field() {
+        let header = headers()
+            .kid("k1")
+            .jku("https://example.com/jwks")
+            .x5u("https://example.com/cert")
+            .x5c(vec![vec![1, 2], vec![3]])
+            .x5t(&[4; 20])
+            .x5t_s256(&[5; 32])
+            .header;
+
+        assert_eq!(header.kid.as_deref(), Some("k1"));
+        assert_eq!(header.jku.as_deref(), Some("https://example.com/jwks"));
+        assert_eq!(header.x5u.as_deref(), Some("https://example.com/cert"));
+        assert_eq!(header.x5c, Some(vec![vec![1, 2], vec![3]]));
+        assert_eq!(header.x5t, Some([4; 20]));
+        assert_eq!(header.x5t_s256, Some([5; 32]));
+    }
+
+    #[test]
+    fn a_repeated_param_is_kept_so_that_signing_can_refuse_it() {
+        let header = headers().param("tenant", "a").param("tenant", "b").header;
+
+        assert_eq!(
+            header.extra,
+            [("tenant", "a".to_owned()), ("tenant", "b".to_owned())]
+        );
+        assert!(header.crit.is_empty());
+    }
+
+    #[test]
+    fn critical_param_is_also_listed_in_crit() {
+        let header = headers()
+            .param("tenant", "acme")
+            .critical_param("policy", "strict")
+            .header;
+
+        assert_eq!(
+            header.extra,
+            [
+                ("tenant", "acme".to_owned()),
+                ("policy", "strict".to_owned())
+            ]
+        );
+        assert_eq!(header.crit, ["policy"]);
+    }
+}
