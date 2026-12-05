@@ -1,3 +1,5 @@
+mod ecdsa;
+
 mod signer;
 
 mod ed25519;

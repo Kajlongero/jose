@@ -66,6 +66,11 @@ where
     pub(crate) fn d(&self) -> Zeroizing<FieldBytes<C>> {
         Zeroizing::new(self.d.to_bytes())
     }
+
+    /// The key of the backend, for whoever signs with it: this type only keeps it valid.
+    pub(crate) fn secret_key(&self) -> &SecretKey<C> {
+        &self.d
+    }
 }
 
 impl<C> Duplicate for EcCurvePrivateKey<C>
