@@ -49,6 +49,11 @@ impl Ed25519PrivateKey {
     pub(crate) fn d(&self) -> &[u8; 32] {
         self.d.as_bytes()
     }
+
+    /// The key of the backend, for whoever signs with it: this type only keeps it valid.
+    pub(crate) fn signing_key(&self) -> &SigningKey {
+        &self.d
+    }
 }
 
 impl Duplicate for Ed25519PrivateKey {

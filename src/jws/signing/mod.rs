@@ -1,6 +1,11 @@
 mod signer;
 
+mod ed25519;
+
 mod signer_errors;
+
+#[cfg(test)]
+mod tests;
 
 pub use signer::Signer;
 
