@@ -8,40 +8,54 @@ use crate::header::protected_header::ProtectedHeader;
 
 use crate::header::media_type::is_media_type;
 
-struct HeaderBuilder<D: HeaderTarget> {
+struct HeaderBuilder<D>
+where
+    D: HeaderTarget,
+{
     header: ProtectedHeader,
 
-    _target: D,
+    target: D,
 }
 
-impl<D: HeaderTarget> HeaderBuilder<D> {
+impl<D> HeaderBuilder<D>
+where
+    D: HeaderTarget,
+{
     pub(crate) fn new(target: D) -> Self {
         Self {
             header: ProtectedHeader::default(),
 
-            _target: target,
+            target,
         }
     }
 
-    /// The `kid` of the header, which wins over the signer's. Without it the header takes the
-    /// signer's, if it has one: a signer made from a JWK carries the key's, one made from raw
-    /// bytes has none. A hint to find the key, never enough by itself to choose it
-    /// (RFC 7515 §4.1.4).
-    pub fn kid<K: Into<String>>(mut self, kid: K) -> HeaderBuilder<D> {
+    /// The `kid` of the header, by the rules of a JWK's own, checked when signing: the same ones
+    /// the `kid` of a token is read by. A hint to find the key, never enough by itself to choose
+    /// it (RFC 7515 §4.1.4).
+    pub fn kid<K>(mut self, kid: K) -> HeaderBuilder<D>
+    where
+        K: Into<String>,
+    {
         self.header.kid = Some(kid.into());
 
         self
     }
 
     /// Must be `https` (RFC 7515 §4.1.2).
-    pub fn jku(mut self, url: impl Into<String>) -> HeaderBuilder<D> {
+    pub fn jku<U>(mut self, url: U) -> HeaderBuilder<D>
+    where
+        U: Into<String>,
+    {
         self.header.jku = Some(url.into());
 
         self
     }
 
     /// Must be `https` (RFC 7515 §4.1.5).
-    pub fn x5u(mut self, url: impl Into<String>) -> HeaderBuilder<D> {
+    pub fn x5u<U>(mut self, url: U) -> HeaderBuilder<D>
+    where
+        U: Into<String>,
+    {
         self.header.x5u = Some(url.into());
 
         self
@@ -70,7 +84,10 @@ impl<D: HeaderTarget> HeaderBuilder<D> {
 
     /// A header parameter of your own. A registered name, an empty one or a repeated one is
     /// refused when signing.
-    pub fn param(mut self, name: &'static str, value: impl Into<String>) -> HeaderBuilder<D> {
+    pub fn param<V>(mut self, name: &'static str, value: V) -> HeaderBuilder<D>
+    where
+        V: Into<String>,
+    {
         self.header.extra.push((name, Into::into(value)));
 
         self
@@ -78,45 +95,26 @@ impl<D: HeaderTarget> HeaderBuilder<D> {
 
     /// Like [`param`](Self::param), and also listed in `crit`: a recipient that does not
     /// understand it must reject the JWS (RFC 7515 §4.1.11).
-    pub fn critical_param(
-        mut self,
-        name: &'static str,
-        value: impl Into<String>,
-    ) -> HeaderBuilder<D> {
+    pub fn critical_param<V>(mut self, name: &'static str, value: V) -> HeaderBuilder<D>
+    where
+        V: Into<String>,
+    {
         self.header.crit.push(name);
 
         self.param(name, value)
     }
 }
 
-impl<D: HeaderTarget> HeaderBuilder<D> {
+impl<D> HeaderBuilder<D>
+where
+    D: HeaderTarget,
+{
     /// `T::TYP` must be a media type, or the crate that calls this does not build. `cargo
     /// check` does not catch it; `cargo build` and `cargo test` do.
-    ///
-    /// ```compile_fail
-    /// use kauthnz_josev2::jws::{Jws, TokenType};
-    ///
-    /// struct Bad;
-    ///
-    /// impl TokenType for Bad {
-    ///     const TYP: &'static str = "at jwt";
-    /// }
-    ///
-    /// let _ = Jws::signer().headers().typ::<Bad>();
-    /// ```
-    ///
-    /// ```
-    /// use kauthnz_josev2::jws::{Jws, TokenType};
-    ///
-    /// struct AccessToken;
-    ///
-    /// impl TokenType for AccessToken {
-    ///     const TYP: &'static str = "at+jwt";
-    /// }
-    ///
-    /// let _ = Jws::signer().headers().typ::<AccessToken>();
-    /// ```
-    pub fn typ<T: TokenType>(mut self) -> HeaderBuilder<D> {
+    pub fn typ<T>(mut self) -> HeaderBuilder<D>
+    where
+        T: TokenType,
+    {
         const { assert!(is_media_type(T::TYP), "TokenType::TYP is not a media type") };
 
         self.header.typ = Some(T::TYP);
@@ -125,19 +123,10 @@ impl<D: HeaderTarget> HeaderBuilder<D> {
     }
 
     /// Same check as [`typ`](Self::typ), on `C::CTY`.
-    ///
-    /// ```compile_fail
-    /// use kauthnz_josev2::jws::{ContentType, Jws};
-    ///
-    /// struct Bad;
-    ///
-    /// impl ContentType for Bad {
-    ///     const CTY: &'static str = "";
-    /// }
-    ///
-    /// let _ = Jws::signer().headers().cty::<Bad>();
-    /// ```
-    pub fn cty<C: ContentType>(mut self) -> HeaderBuilder<D> {
+    pub fn cty<C>(mut self) -> HeaderBuilder<D>
+    where
+        C: ContentType,
+    {
         const {
             assert!(
                 is_media_type(C::CTY),
@@ -151,13 +140,16 @@ impl<D: HeaderTarget> HeaderBuilder<D> {
     }
 }
 
-impl<D: HeaderTarget> HeaderBuilder<D> {
+impl<D> HeaderBuilder<D>
+where
+    D: HeaderTarget,
+{
     pub(crate) fn into_header(self) -> ProtectedHeader {
         self.header
     }
 
     pub(crate) fn into_parts(self) -> (ProtectedHeader, D) {
-        (self.header, self._target)
+        (self.header, self.target)
     }
 }
 

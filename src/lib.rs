@@ -1,8 +1,10 @@
 mod json;
 
-pub mod key;
+mod header;
 
 mod base64url;
+
+pub mod key;
 
 pub mod jwa;
 

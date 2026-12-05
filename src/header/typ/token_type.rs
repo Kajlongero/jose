@@ -1,4 +1,4 @@
-use super::super::media_type::media_type_matches;
+use crate::header::media_type::media_type_matches;
 
 /// Value of `typ` for a token type (RFC 7515 §4.1.9), carried by a marker type so that the
 /// signer and the verifier read the literal from a single place.
@@ -13,9 +13,8 @@ use super::super::media_type::media_type_matches;
 pub trait TokenType {
     const TYP: &'static str;
 
-    /// Whether a received `typ` is this one, by the same rule as
-    /// [`VerifyPolicy::typ`](crate::jws::VerifyPolicy::typ): with or without `application/`,
-    /// whatever the case. To pick the path before verifying; `typ()` still requires it.
+    /// Whether a received `typ` is this one: with or without `application/`, whatever the case
+    /// (RFC 7515 §4.1.9).
     fn matches(typ: &str) -> bool {
         media_type_matches(typ, Self::TYP)
     }

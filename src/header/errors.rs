@@ -4,7 +4,8 @@ use std::fmt;
 /// text from the token.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HeaderErrors {
-    /// Longer than `MAX_HEADER_LEN`: serialized when signing, encoded or decoded when verifying.
+    /// Longer than the size limit of the protected header: serialized when signing, encoded or
+    /// decoded when verifying.
     TooLarge,
 
     /// A registered parameter with a value of the wrong type or shape. The name is the one this

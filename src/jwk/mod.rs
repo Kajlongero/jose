@@ -93,3 +93,5 @@ pub use key_types::RsaErrors;
 pub use crate::key::material::RsaKeyErrors;
 
 pub use decoding::JwkDecodingErrors;
+
+pub(crate) use members::Kid;

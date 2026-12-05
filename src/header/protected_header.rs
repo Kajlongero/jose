@@ -1,5 +1,9 @@
 use std::collections::HashSet;
 
+use crate::jwk::Kid;
+
+use crate::jwk::KidErrors;
+
 use crate::header::extra::ExtraParamErrors;
 
 use crate::header::errors::HeaderErrors;
@@ -37,14 +41,15 @@ pub(crate) struct ProtectedHeader {
 
 impl ProtectedHeader {
     /// Every rule on what the caller set. `crit` needs none of its own: it only holds names
-    /// pushed together with their `extra` entry. The error is the one of whoever signs: this
-    /// module only knows the two owners of the rules.
+    /// pushed together with their `extra` entry. The `kid` follows the rules of a JWK's own, so
+    /// this crate never signs one it would refuse to read. The error is the one of whoever signs:
+    /// this module only knows the three owners of the rules.
     pub(crate) fn validate<E>(&self) -> Result<(), E>
     where
-        E: From<HeaderErrors> + From<ExtraParamErrors>,
+        E: From<HeaderErrors> + From<ExtraParamErrors> + From<KidErrors>,
     {
-        if self.kid.as_deref() == Some("") {
-            return Err(HeaderErrors::InvalidParam("kid").into());
+        if let Some(kid) = &self.kid {
+            Kid::read(kid.clone())?;
         }
 
         if self.jku.as_deref().is_some_and(|url| !is_https(url)) {
@@ -85,8 +90,126 @@ impl ProtectedHeader {
     }
 }
 
-/// Lowercase scheme only, and a host after it.
+/// Lowercase scheme only, then an authority that is not empty, and nothing a reader would not
+/// see: visible ASCII only, as for a custom name.
 fn is_https(url: &str) -> bool {
-    url.strip_prefix("https://")
-        .is_some_and(|rest| !rest.is_empty())
+    url.strip_prefix("https://").is_some_and(|rest| {
+        is_visible_ascii(rest)
+            && rest
+                .split(['/', '?', '#'])
+                .next()
+                .is_some_and(|authority| !authority.is_empty())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Debug, PartialEq)]
+    enum Refused {
+        Header(HeaderErrors),
+
+        Extra(ExtraParamErrors),
+
+        Kid(KidErrors),
+    }
+
+    impl From<HeaderErrors> for Refused {
+        fn from(error: HeaderErrors) -> Self {
+            Self::Header(error)
+        }
+    }
+
+    impl From<ExtraParamErrors> for Refused {
+        fn from(error: ExtraParamErrors) -> Self {
+            Self::Extra(error)
+        }
+    }
+
+    impl From<KidErrors> for Refused {
+        fn from(error: KidErrors) -> Self {
+            Self::Kid(error)
+        }
+    }
+
+    fn validate(header: ProtectedHeader) -> Result<(), Refused> {
+        header.validate()
+    }
+
+    #[test]
+    fn a_kid_the_reader_of_this_crate_refuses_is_never_signed() {
+        for (kid, expected) in [
+            (String::new(), KidErrors::Empty),
+            (" k1".to_owned(), KidErrors::SpaceAtEdge),
+            ("k1 ".to_owned(), KidErrors::SpaceAtEdge),
+            ("k\n1".to_owned(), KidErrors::NotPrintableAscii),
+            ("k\u{200b}1".to_owned(), KidErrors::NotPrintableAscii),
+            ("k".repeat(257), KidErrors::TooLong),
+        ] {
+            let header = ProtectedHeader {
+                kid: Some(kid),
+                ..ProtectedHeader::default()
+            };
+
+            assert_eq!(validate(header), Err(Refused::Kid(expected)));
+        }
+    }
+
+    #[test]
+    fn jku_and_x5u_are_https_with_an_authority_and_nothing_hidden() {
+        for url in [
+            "https://example.com",
+            "https://example.com/jwks",
+            "https://example.com:8443/jwks?tenant=a#k1",
+        ] {
+            let jku = ProtectedHeader {
+                jku: Some(url.to_owned()),
+                ..ProtectedHeader::default()
+            };
+
+            let x5u = ProtectedHeader {
+                x5u: Some(url.to_owned()),
+                ..ProtectedHeader::default()
+            };
+
+            assert_eq!(validate(jku), Ok(()), "{url}");
+            assert_eq!(validate(x5u), Ok(()), "{url}");
+        }
+
+        for url in [
+            "",
+            "http://example.com",
+            "HTTPS://example.com",
+            "https://",
+            "https:///jwks",
+            "https://?x",
+            "https://#k1",
+            "https://example.com/a b",
+            "https://example.com\n",
+            "https://\u{202e}moc.elpmaxe",
+            "https://exаmple.com",
+        ] {
+            let jku = ProtectedHeader {
+                jku: Some(url.to_owned()),
+                ..ProtectedHeader::default()
+            };
+
+            let x5u = ProtectedHeader {
+                x5u: Some(url.to_owned()),
+                ..ProtectedHeader::default()
+            };
+
+            assert_eq!(
+                validate(jku),
+                Err(Refused::Header(HeaderErrors::InvalidParam("jku"))),
+                "{url:?}"
+            );
+            assert_eq!(
+                validate(x5u),
+                Err(Refused::Header(HeaderErrors::InvalidParam("x5u"))),
+                "{url:?}"
+            );
+        }
+    }
 }

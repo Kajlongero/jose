@@ -1,13 +1,13 @@
-use super::super::media_type::media_type_matches;
+use crate::header::media_type::media_type_matches;
 
 /// Value of `cty` for a payload content type (RFC 7515 §4.1.10), carried by a marker type like
-/// [`TokenType`](crate::jws::TokenType). `JWT` is the one with a meaning of its own: a nested JWT
-/// (RFC 7519 §5.2).
+/// [`TokenType`](crate::header::typ::TokenType). `JWT` is the one with a meaning of its own: a
+/// nested JWT (RFC 7519 §5.2).
 pub trait ContentType {
     const CTY: &'static str;
 
-    /// Whether a received `cty` is this one, by the same rule as
-    /// [`VerifyPolicy::cty`](crate::jws::VerifyPolicy::cty).
+    /// Whether a received `cty` is this one: with or without `application/`, whatever the case
+    /// (RFC 7515 §4.1.10).
     fn matches(cty: &str) -> bool {
         media_type_matches(cty, Self::CTY)
     }
