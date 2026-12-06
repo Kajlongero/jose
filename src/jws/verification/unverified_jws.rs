@@ -6,6 +6,8 @@ use super::compact_errors::CompactErrors;
 
 use super::compact_detached::UnverifiedCompactDetached;
 
+use super::unencoded_detached::UnverifiedUnencodedDetached;
+
 impl Jws {
     /// A JWS to verify, as it came: nothing is read until its serialization is chosen, as when
     /// one is made. The key verifies last, and the `alg` is the one of its type, never the one the
@@ -51,5 +53,11 @@ impl<'t> UnverifiedJws<'t> {
     /// Read and checked in shape, NOT verified: the payload comes apart, after the header.
     pub fn compact_detached(self) -> Result<UnverifiedCompactDetached<'t>, CompactErrors> {
         UnverifiedCompactDetached::read(self.0)
+    }
+
+    /// As [`compact_detached`](Self::compact_detached), with the payload signed as it is and
+    /// `"b64": false` in the header (RFC 7797): `header..signature`.
+    pub fn unencoded_detached(self) -> Result<UnverifiedUnencodedDetached<'t>, CompactErrors> {
+        UnverifiedUnencodedDetached::read(self.0)
     }
 }

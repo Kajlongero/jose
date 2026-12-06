@@ -9,9 +9,12 @@ pub enum ModeErrors {
     /// `header.payload.signature`: the payload is inside, not detached.
     AttachedPayload,
 
-    /// `b64: false` (RFC 7797): this library signs and reads an unencoded payload only detached,
-    /// and only as one. RFC 7797 §5.2 allows it inside the token too.
+    /// `b64: false` (RFC 7797 §3): the payload was signed as it is. This library signs and reads
+    /// one only detached, with `unencoded_detached`; RFC 7797 §5.2 allows it inside the token too.
     UnencodedPayload,
+
+    /// No `b64: false` (RFC 7797 §3): the payload was signed base64url-encoded, not as it is.
+    EncodedPayload,
 }
 
 impl fmt::Display for ModeErrors {
@@ -22,6 +25,8 @@ impl fmt::Display for ModeErrors {
             Self::AttachedPayload => "the payload is in the token, not detached",
 
             Self::UnencodedPayload => "`b64` is false: the payload is unencoded",
+
+            Self::EncodedPayload => "`b64` is not false: the payload is encoded",
         })
     }
 }
