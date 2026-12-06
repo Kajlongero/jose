@@ -8,11 +8,11 @@ use crate::jws::VerifiedJws;
 
 use crate::jws::HeaderBuilder;
 
+use crate::jws::CompactErrors;
+
 use crate::jws::VerifiedHeader;
 
 use crate::jws::VerificationErrors;
-
-use crate::jws::constants::MAX_TOKEN_LEN;
 
 use crate::jws::verification::mode::ModeErrors;
 
@@ -20,7 +20,7 @@ use crate::jws::verification::unverified::UnverifiedHeader;
 
 use crate::jws::verification::unverified::UnverifiedPayload;
 
-use super::compact_errors::CompactErrors;
+use crate::jws::verification::compact_segments::CompactSegments;
 
 /// A compact JWS with its payload inside (RFC 7515 §7.1), read and checked in shape, NOT
 /// verified.
@@ -39,20 +39,12 @@ pub struct UnverifiedCompact<'t> {
 
 impl<'t> UnverifiedCompact<'t> {
     pub(crate) fn read(token: &'t str) -> Result<Self, CompactErrors> {
-        if token.len() > MAX_TOKEN_LEN {
-            return Err(CompactErrors::TokenTooLarge);
-        }
-
-        // Cut at the last dot, then at the first: nothing is indexed by position.
-        let (signing_input, signature) = token.rsplit_once('.').ok_or(CompactErrors::NotCompact)?;
-
-        let (header, payload) = signing_input
-            .split_once('.')
-            .ok_or(CompactErrors::NotCompact)?;
-
-        if payload.contains('.') {
-            return Err(CompactErrors::NotCompact);
-        }
+        let CompactSegments {
+            header,
+            payload,
+            signature,
+            signing_input,
+        } = CompactSegments::cut(token)?;
 
         let header = UnverifiedHeader::read(header)?;
 

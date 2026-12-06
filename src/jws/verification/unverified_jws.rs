@@ -1,8 +1,8 @@
 use crate::jws::Jws;
 
-use super::compact::CompactErrors;
-
 use super::compact::UnverifiedCompact;
+
+use super::compact_errors::CompactErrors;
 
 impl Jws {
     /// A JWS to verify, as it came: nothing is read until its serialization is chosen, as when

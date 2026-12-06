@@ -20,7 +20,11 @@ mod unverified;
 
 mod unverified_jws;
 
+mod compact_errors;
+
 mod verifier_errors;
+
+mod compact_segments;
 
 mod verification_errors;
 
@@ -33,8 +37,6 @@ pub use verifier::Verifier;
 
 pub use verified::VerifiedJws;
 
-pub use compact::CompactErrors;
-
 pub use verified::VerifiedHeader;
 
 pub use compact::UnverifiedCompact;
@@ -44,6 +46,8 @@ pub use unverified::UnverifiedHeader;
 pub use unverified_jws::UnverifiedJws;
 
 pub use unverified::UnverifiedPayload;
+
+pub use compact_errors::CompactErrors;
 
 pub use verifier_errors::VerifierErrors;
 

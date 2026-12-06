@@ -16,8 +16,6 @@ use crate::key::Secret;
 
 use crate::key::Private;
 
-use super::CompactErrors;
-
 use crate::jws::Verifier;
 
 use crate::jws::TokenType;
@@ -25,6 +23,8 @@ use crate::jws::TokenType;
 use crate::jws::ContentType;
 
 use super::UnverifiedCompact;
+
+use crate::jws::CompactErrors;
 
 use crate::jws::VerifierErrors;
 
