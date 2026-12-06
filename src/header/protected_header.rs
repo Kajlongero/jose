@@ -11,8 +11,9 @@ use crate::header::errors::HeaderErrors;
 use crate::header::constants::RESERVED_HEADER_PARAMS;
 use crate::header::visible_ascii::is_visible_ascii;
 
-/// What the caller puts in the protected header. `alg` is not here: it comes from the signer.
-/// Neither are `b64` and its `crit` entry: they come from the serialization.
+/// What the caller puts in the protected header, or requires of it when verifying. `alg` is not
+/// here: it comes from the key. Neither are `b64` and its `crit` entry: they come from the
+/// serialization.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ProtectedHeader {
     pub(crate) typ: Option<&'static str>,
@@ -32,6 +33,8 @@ pub(crate) struct ProtectedHeader {
 
     pub(crate) x5t_s256: Option<[u8; 32]>,
 
+    /// Signing: the names marked critical, each with its `extra` entry. Verifying: the ones
+    /// understood.
     pub(crate) crit: Vec<&'static str>,
 
     /// A `Vec` and not a map, so that a repeated name is refused when signing instead of

@@ -8,29 +8,19 @@ use crate::header::protected_header::ProtectedHeader;
 
 use crate::header::media_type::is_media_type;
 
-/// The protected header being made: every parameter but `alg`, which comes from the key. `D` is
-/// what comes after it.
-pub struct HeaderBuilder<D>
-where
-    D: HeaderTarget,
-{
+/// The protected header: the one being made when signing, every parameter but `alg`, which comes
+/// from the key; the one required when verifying. `D` is what comes after it.
+pub struct HeaderBuilder<D> {
     header: ProtectedHeader,
 
     target: D,
 }
 
+/// Signing only: a target that verifies does not implement [`HeaderTarget`].
 impl<D> HeaderBuilder<D>
 where
     D: HeaderTarget,
 {
-    pub(crate) fn new(target: D) -> Self {
-        Self {
-            header: ProtectedHeader::default(),
-
-            target,
-        }
-    }
-
     /// The `kid` of the header, by the rules of a JWK's own, checked when signing: the same ones
     /// the `kid` of a token is read by. A hint to find the key, never enough by itself to choose
     /// it (RFC 7515 §4.1.4).
@@ -107,10 +97,11 @@ where
     }
 }
 
-impl<D> HeaderBuilder<D>
-where
-    D: HeaderTarget,
-{
+/// Both sides: what the token carries when signing, what it must carry when verifying.
+impl<D> HeaderBuilder<D> {
+    /// When verifying, the token must carry it: with or without `application/`, whatever the case
+    /// (RFC 7515 §4.1.9), and a token without one is refused.
+    ///
     /// `T::TYP` must be a media type, or the crate that calls this does not build. `cargo
     /// check` does not catch it; `cargo build` and `cargo test` do.
     ///
@@ -152,7 +143,7 @@ where
         self
     }
 
-    /// Same check as [`typ`](Self::typ), on `C::CTY`.
+    /// As [`typ`](Self::typ), for `cty` (RFC 7515 §4.1.10), with the same check on `C::CTY`.
     ///
     /// ```compile_fail,E0080
     /// use kauthnz_jose::jws::Jws;
@@ -184,10 +175,28 @@ where
     }
 }
 
-impl<D> HeaderBuilder<D>
-where
-    D: HeaderTarget,
-{
+impl<D> HeaderBuilder<D> {
+    pub(crate) fn new(target: D) -> Self {
+        Self {
+            header: ProtectedHeader::default(),
+
+            target,
+        }
+    }
+
+    /// For a target that holds what was received: its getters read it.
+    pub(crate) fn target(&self) -> &D {
+        &self.target
+    }
+
+    /// `name` in `crit` with no parameter of its own: only for a target that verifies, where
+    /// `crit` holds the names understood.
+    pub(crate) fn with_crit(mut self, name: &'static str) -> Self {
+        self.header.crit.push(name);
+
+        self
+    }
+
     pub(crate) fn into_header(self) -> ProtectedHeader {
         self.header
     }

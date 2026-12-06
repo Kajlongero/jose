@@ -12,6 +12,8 @@ use crate::base64url;
 
 use crate::header::B64;
 
+use crate::jws::Verifier;
+
 use crate::json::JsonErrors;
 
 use crate::header::AlgErrors;
@@ -31,6 +33,14 @@ use crate::header::HeaderErrors;
 use crate::jwa::SigningAlgorithm;
 
 use crate::header::MAX_HEADER_LEN;
+
+use crate::header::ProtectedHeader;
+
+use crate::jws::VerificationErrors;
+
+use crate::jwa::TypedSigningAlgorithm;
+
+use crate::header::media_type_matches;
 
 use crate::header::HeaderDecodingErrors;
 
@@ -70,6 +80,9 @@ pub struct UnverifiedHeader {
     jwk: Option<Map<String, Value>>,
 
     extra: Map<String, Value>,
+
+    /// What the caller required of it: `typ`, `cty`, and in `crit` the names understood.
+    expected: ProtectedHeader,
 }
 
 impl UnverifiedHeader {
@@ -112,6 +125,7 @@ impl UnverifiedHeader {
             b64,
             kid,
             crit,
+            expected: ProtectedHeader::default(),
             cty: Self::take_string(&mut members, "cty").map_err(|_| CtyErrors::Invalid)?,
             jku: Self::take_string(&mut members, "jku")?,
             jwk: Self::take_object(&mut members, "jwk")?,
@@ -182,6 +196,45 @@ impl UnverifiedHeader {
     /// Every member RFC 7515 §4.1 doesn't register, nor `b64`.
     pub fn extra(&self) -> &Map<String, Value> {
         &self.extra
+    }
+
+    pub(crate) fn require(&mut self, expected: ProtectedHeader) {
+        self.expected = expected;
+    }
+
+    /// Before the signature: every name in `crit` understood (RFC 7515 §4.1.11), the `alg` of the
+    /// key (RFC 8725 §3.1), and the `typ` and `cty` required.
+    pub(crate) fn check<V>(&self) -> Result<(), VerificationErrors>
+    where
+        V: Verifier,
+    {
+        let understood = |name: &String| name == B64 || self.expected.crit.contains(&name.as_str());
+
+        if !self.crit.iter().all(understood) {
+            return Err(VerificationErrors::CritNotUnderstood);
+        }
+
+        if self.alg != V::Alg::ALG {
+            return Err(VerificationErrors::AlgMismatch);
+        }
+
+        if let Some(expected) = self.expected.typ {
+            let typ = self.typ.as_deref().ok_or(VerificationErrors::TypMissing)?;
+
+            if !media_type_matches(typ, expected) {
+                return Err(VerificationErrors::TypMismatch);
+            }
+        }
+
+        if let Some(expected) = self.expected.cty {
+            let cty = self.cty.as_deref().ok_or(VerificationErrors::CtyMissing)?;
+
+            if !media_type_matches(cty, expected) {
+                return Err(VerificationErrors::CtyMismatch);
+            }
+        }
+
+        Ok(())
     }
 
     fn take_alg(members: &mut Map<String, Value>) -> Result<SigningAlgorithm, AlgErrors> {

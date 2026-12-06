@@ -20,6 +20,10 @@ use super::CompactErrors;
 
 use crate::jws::Verifier;
 
+use crate::jws::TokenType;
+
+use crate::jws::ContentType;
+
 use super::UnverifiedCompact;
 
 use crate::jws::VerifierErrors;
@@ -82,6 +86,63 @@ fn signed(header: &str) -> String {
     format!("{input}.{}", base64url::encode(&signature))
 }
 
+/// The `typ` of RFC 7515 A.1.
+struct Jwt;
+
+impl TokenType for Jwt {
+    const TYP: &'static str = "JWT";
+}
+
+struct AccessToken;
+
+impl TokenType for AccessToken {
+    const TYP: &'static str = "at+jwt";
+}
+
+/// A nested JWT (RFC 7519 §5.2).
+struct NestedJwt;
+
+impl ContentType for NestedJwt {
+    const CTY: &'static str = "JWT";
+}
+
+fn typ_refusal<T>(token: &str) -> Option<VerificationErrors>
+where
+    T: TokenType,
+{
+    Jws::verifier(token)
+        .compact()
+        .unwrap()
+        .headers()
+        .typ::<T>()
+        .verify(&rfc_7515_a_1_key())
+        .err()
+}
+
+fn cty_refusal<C>(token: &str) -> Option<VerificationErrors>
+where
+    C: ContentType,
+{
+    Jws::verifier(token)
+        .compact()
+        .unwrap()
+        .headers()
+        .cty::<C>()
+        .verify(&rfc_7515_a_1_key())
+        .err()
+}
+
+/// With the key of RFC 7515 A.1, `crit` understood as asked.
+fn refusal_understanding(token: &str, names: &[&'static str]) -> Option<VerificationErrors> {
+    let checks = Jws::verifier(token).compact().unwrap().headers();
+
+    names
+        .iter()
+        .fold(checks, |checks, name| checks.understands(name))
+        .verify(&rfc_7515_a_1_key())
+        .err()
+}
+
 /// RFC 7515 A.1: the header with its CRLF and space, so a signing input encoded again would not be
 /// the one signed.
 #[test]
@@ -89,8 +150,6 @@ fn reads_the_jws_of_rfc_7515_appendix_a_1() {
     let token = rfc_7515_a_1_token();
 
     let compact = UnverifiedCompact::read(&token).unwrap();
-
-    assert_eq!(compact.header().alg(), SigningAlgorithm::Hs256);
 
     assert_eq!(
         compact.payload().as_bytes(),
@@ -106,6 +165,8 @@ fn reads_the_jws_of_rfc_7515_appendix_a_1() {
             37, 77, 105, 214, 191, 240, 91, 88, 5, 88, 83, 132, 141, 121
         ]
     );
+
+    assert_eq!(compact.headers().alg(), SigningAlgorithm::Hs256);
 }
 
 /// Exactly the limit is read; one byte more is refused, and before it is split.
@@ -259,5 +320,92 @@ fn crit_lists_only_what_is_understood() {
             &key
         ),
         None
+    );
+}
+
+/// RFC 8725 §3.11: a token is taken only as the type asked for, and one without `typ` as none.
+#[test]
+fn typ_is_the_one_asked_for() {
+    let token = rfc_7515_a_1_token();
+
+    assert_eq!(typ_refusal::<Jwt>(&token), None);
+
+    assert_eq!(
+        typ_refusal::<AccessToken>(&token),
+        Some(VerificationErrors::TypMismatch)
+    );
+
+    assert_eq!(
+        typ_refusal::<Jwt>(&signed(r#"{"alg":"HS256"}"#)),
+        Some(VerificationErrors::TypMissing)
+    );
+}
+
+/// `cty` from its own member, never from `typ`: A.1 has `"typ":"JWT"` and no `cty`.
+#[test]
+fn cty_is_the_one_asked_for() {
+    assert_eq!(
+        cty_refusal::<NestedJwt>(&signed(r#"{"alg":"HS256","cty":"JWT"}"#)),
+        None
+    );
+
+    assert_eq!(
+        cty_refusal::<NestedJwt>(&signed(r#"{"alg":"HS256","cty":"example"}"#)),
+        Some(VerificationErrors::CtyMismatch)
+    );
+
+    assert_eq!(
+        cty_refusal::<NestedJwt>(&rfc_7515_a_1_token()),
+        Some(VerificationErrors::CtyMissing)
+    );
+}
+
+/// RFC 7515 §4.1.11: every name in `crit` understood, not one of them.
+#[test]
+fn crit_takes_the_extensions_you_understand() {
+    let exp = signed(r#"{"alg":"HS256","crit":["exp"],"exp":1363284000}"#);
+
+    let both = signed(r#"{"alg":"HS256","crit":["exp","policy"],"exp":1363284000,"policy":"p"}"#);
+
+    assert_eq!(refusal_understanding(&exp, &["exp"]), None);
+
+    assert_eq!(
+        refusal_understanding(&exp, &["policy"]),
+        Some(VerificationErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        refusal_understanding(&both, &["exp"]),
+        Some(VerificationErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(refusal_understanding(&both, &["exp", "policy"]), None);
+}
+
+/// Whatever the header lacks refuses the token before the signature: with a key that did not
+/// sign it, the error is the one of the header, never the one of the signature.
+#[test]
+fn the_header_is_refused_before_the_signature() {
+    let other = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32]).unwrap();
+
+    let token = rfc_7515_a_1_token();
+
+    let headers = || Jws::verifier(&token).compact().unwrap().headers();
+
+    assert_eq!(
+        headers().typ::<AccessToken>().verify(&other).err(),
+        Some(VerificationErrors::TypMismatch)
+    );
+
+    assert_eq!(
+        headers().cty::<NestedJwt>().verify(&other).err(),
+        Some(VerificationErrors::CtyMissing)
+    );
+
+    let exp = signed(r#"{"alg":"HS256","crit":["exp"],"exp":1363284000}"#);
+
+    assert_eq!(
+        refusal_of(&exp, &other),
+        Some(VerificationErrors::CritNotUnderstood)
     );
 }

@@ -22,17 +22,10 @@ impl Jws {
     ///
     /// let token = Jws::signer()
     ///     .compact()
-    ///     .headers()
-    ///     .kid("2026-12")
     ///     .payload(r#"{"iss":"https://issuer.example"}"#)
     ///     .sign(&key)?;
     ///
-    /// let compact = Jws::verifier(&token).compact()?;
-    ///
-    /// // NOT authenticated: only to choose the key.
-    /// assert_eq!(compact.header().kid(), Some("2026-12"));
-    ///
-    /// let jws = compact.verify(&key)?;
+    /// let jws = Jws::verifier(&token).compact()?.verify(&key)?;
     ///
     /// assert_eq!(jws.payload(), br#"{"iss":"https://issuer.example"}"#);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
