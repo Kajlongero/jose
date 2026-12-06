@@ -10,6 +10,8 @@ mod ed25519;
 
 mod verifier;
 
+mod unverified;
+
 mod verifier_errors;
 
 #[cfg(test)]

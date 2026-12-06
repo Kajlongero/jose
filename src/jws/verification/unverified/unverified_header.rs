@@ -1,0 +1,324 @@
+use serde_json::Map;
+
+use base64ct::Base64;
+
+use serde_json::Value;
+
+use base64ct::Encoding;
+
+use crate::jwk::Kid;
+
+use crate::base64url;
+
+use crate::header::B64;
+
+use crate::json::JsonErrors;
+
+use crate::header::AlgErrors;
+
+use crate::header::B64Errors;
+
+use crate::header::CtyErrors;
+
+use crate::header::TypErrors;
+
+use crate::json::parse_object;
+
+use crate::header::CritErrors;
+
+use crate::header::HeaderErrors;
+
+use crate::jwa::SigningAlgorithm;
+
+use crate::header::MAX_HEADER_LEN;
+
+use crate::header::HeaderDecodingErrors;
+
+use crate::header::JWS_REGISTERED_PARAMS;
+
+use super::header_read_errors::HeaderReadErrors;
+
+/// The protected header as it came: read and checked in shape, NOT authenticated. Use it to
+/// choose the key and whether to verify, never to act on it.
+///
+/// `jku`, `x5u`, `x5c` and `jwk` are only read: nothing is fetched, and no key in the header is
+/// ever used to verify the token that carries it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnverifiedHeader {
+    alg: SigningAlgorithm,
+
+    b64: bool,
+
+    crit: Vec<String>,
+
+    typ: Option<String>,
+
+    cty: Option<String>,
+
+    kid: Option<Kid>,
+
+    jku: Option<String>,
+
+    x5u: Option<String>,
+
+    x5c: Option<Vec<String>>,
+
+    x5t: Option<String>,
+
+    x5t_s256: Option<String>,
+
+    jwk: Option<Map<String, Value>>,
+
+    extra: Map<String, Value>,
+}
+
+impl UnverifiedHeader {
+    /// The encoded header as it came in the token. Its length is checked on the encoded form,
+    /// before anything is decoded.
+    pub(crate) fn read(encoded: &str) -> Result<Self, HeaderReadErrors> {
+        if encoded.len() > base64url::encoded_len(MAX_HEADER_LEN) {
+            return Err(HeaderErrors::TooLarge.into());
+        }
+
+        let json = base64url::decode(encoded).map_err(|_| HeaderDecodingErrors::NotBase64Url)?;
+
+        let mut members = parse_object(&json, MAX_HEADER_LEN).map_err(|error| match error {
+            JsonErrors::Malformed => HeaderDecodingErrors::NotJson.into(),
+
+            JsonErrors::TooLarge => HeaderReadErrors::from(HeaderErrors::TooLarge),
+
+            JsonErrors::NotAnObject => HeaderDecodingErrors::NotAnObject.into(),
+
+            JsonErrors::DuplicateMembers => HeaderDecodingErrors::DuplicateParams.into(),
+        })?;
+
+        let alg = Self::take_alg(&mut members)?;
+
+        let crit = Self::take_crit(&mut members)?;
+
+        // Before `b64` is taken out: it is one of the names `crit` may list.
+        if crit.iter().any(|name| !members.contains_key(name)) {
+            return Err(CritErrors::MissingParam.into());
+        }
+
+        let b64 = Self::take_b64(&mut members, &crit)?;
+
+        let kid = Self::take_string(&mut members, "kid")?
+            .map(Kid::read)
+            .transpose()?;
+
+        Ok(Self {
+            alg,
+            b64,
+            kid,
+            crit,
+            cty: Self::take_string(&mut members, "cty").map_err(|_| CtyErrors::Invalid)?,
+            jku: Self::take_string(&mut members, "jku")?,
+            jwk: Self::take_object(&mut members, "jwk")?,
+            x5u: Self::take_string(&mut members, "x5u")?,
+            typ: Self::take_string(&mut members, "typ").map_err(|_| TypErrors::Invalid)?,
+            x5c: Self::take_x5c(&mut members)?,
+            x5t: Self::take_thumbprint(&mut members, "x5t", 20)?,
+            x5t_s256: Self::take_thumbprint(&mut members, "x5t#S256", 32)?,
+            extra: members,
+        })
+    }
+
+    /// What the token says it was signed with. The one verifying is the one of your key, never
+    /// this (RFC 8725 §3.1). `EdDSA` is read as `Ed25519`.
+    pub fn alg(&self) -> SigningAlgorithm {
+        self.alg
+    }
+
+    /// `false` only for `b64: false` listed in `crit` (RFC 7797).
+    pub fn b64(&self) -> bool {
+        self.b64
+    }
+
+    /// Empty when the header has no `crit`.
+    pub fn crit(&self) -> &[String] {
+        &self.crit
+    }
+
+    pub fn typ(&self) -> Option<&str> {
+        self.typ.as_deref()
+    }
+
+    pub fn cty(&self) -> Option<&str> {
+        self.cty.as_deref()
+    }
+
+    /// Under the rules of the `kid` of a JWK: one that breaks them could match no key.
+    pub fn kid(&self) -> Option<&str> {
+        self.kid.as_ref().map(Kid::as_str)
+    }
+
+    pub fn jku(&self) -> Option<&str> {
+        self.jku.as_deref()
+    }
+
+    pub fn x5u(&self) -> Option<&str> {
+        self.x5u.as_deref()
+    }
+
+    /// Standard base64 DER certificates, as they came (RFC 7515 §4.1.6).
+    pub fn x5c(&self) -> Option<&[String]> {
+        self.x5c.as_deref()
+    }
+
+    pub fn x5t(&self) -> Option<&str> {
+        self.x5t.as_deref()
+    }
+
+    pub fn x5t_s256(&self) -> Option<&str> {
+        self.x5t_s256.as_deref()
+    }
+
+    /// The JSON object as it came. Never used to verify this token.
+    pub fn jwk(&self) -> Option<&Map<String, Value>> {
+        self.jwk.as_ref()
+    }
+
+    /// Every member RFC 7515 §4.1 doesn't register, nor `b64`.
+    pub fn extra(&self) -> &Map<String, Value> {
+        &self.extra
+    }
+
+    fn take_alg(members: &mut Map<String, Value>) -> Result<SigningAlgorithm, AlgErrors> {
+        match members.remove("alg") {
+            None => Err(AlgErrors::Missing),
+
+            Some(Value::String(name)) => {
+                SigningAlgorithm::from_name(&name).ok_or(AlgErrors::Unsupported)
+            }
+
+            Some(_) => Err(AlgErrors::Invalid),
+        }
+    }
+
+    /// A non-empty array of distinct names, none registered by RFC 7515 §4.1 (§4.1.11). Whether
+    /// each is understood is decided when verifying.
+    fn take_crit(members: &mut Map<String, Value>) -> Result<Vec<String>, CritErrors> {
+        let Some(value) = members.remove("crit") else {
+            return Ok(Vec::new());
+        };
+
+        let Value::Array(items) = value else {
+            return Err(CritErrors::Invalid);
+        };
+
+        if items.is_empty() {
+            return Err(CritErrors::Empty);
+        }
+
+        let mut names: Vec<String> = Vec::with_capacity(items.len());
+
+        for item in items {
+            let Value::String(name) = item else {
+                return Err(CritErrors::Invalid);
+            };
+
+            if JWS_REGISTERED_PARAMS.contains(&name.as_str()) {
+                return Err(CritErrors::RegisteredParam);
+            }
+
+            if names.contains(&name) {
+                return Err(CritErrors::Duplicate);
+            }
+
+            names.push(name);
+        }
+
+        Ok(names)
+    }
+
+    /// `false` changes the signing input, so `crit` has to list it (RFC 7797 §6). `true` may come
+    /// without it: it is what no `b64` means.
+    fn take_b64(members: &mut Map<String, Value>, crit: &[String]) -> Result<bool, B64Errors> {
+        match members.remove(B64) {
+            None | Some(Value::Bool(true)) => Ok(true),
+
+            Some(Value::Bool(false)) if crit.iter().any(|name| name == B64) => Ok(false),
+
+            Some(Value::Bool(false)) => Err(B64Errors::WithoutCrit),
+
+            Some(_) => Err(B64Errors::Invalid),
+        }
+    }
+
+    fn take_string(
+        members: &mut Map<String, Value>,
+        name: &'static str,
+    ) -> Result<Option<String>, HeaderErrors> {
+        match members.remove(name) {
+            None => Ok(None),
+
+            Some(Value::String(value)) => Ok(Some(value)),
+
+            Some(_) => Err(HeaderErrors::InvalidParam(name)),
+        }
+    }
+
+    fn take_object(
+        members: &mut Map<String, Value>,
+        name: &'static str,
+    ) -> Result<Option<Map<String, Value>>, HeaderErrors> {
+        match members.remove(name) {
+            None => Ok(None),
+
+            Some(Value::Object(object)) => Ok(Some(object)),
+
+            Some(_) => Err(HeaderErrors::InvalidParam(name)),
+        }
+    }
+
+    /// Canonical base64url of exactly `len` bytes: the length of the hash it names.
+    fn take_thumbprint(
+        members: &mut Map<String, Value>,
+        name: &'static str,
+        len: usize,
+    ) -> Result<Option<String>, HeaderErrors> {
+        let thumbprint = Self::take_string(members, name)?;
+
+        if let Some(value) = &thumbprint
+            && base64url::decode(value).map(|bytes| bytes.len()) != Ok(len)
+        {
+            return Err(HeaderErrors::InvalidParam(name));
+        }
+
+        Ok(thumbprint)
+    }
+
+    /// A non-empty array of standard base64 strings, none empty (RFC 7515 §4.1.6).
+    fn take_x5c(members: &mut Map<String, Value>) -> Result<Option<Vec<String>>, HeaderErrors> {
+        const INVALID: HeaderErrors = HeaderErrors::InvalidParam("x5c");
+
+        let Some(value) = members.remove("x5c") else {
+            return Ok(None);
+        };
+
+        let Value::Array(items) = value else {
+            return Err(INVALID);
+        };
+
+        if items.is_empty() {
+            return Err(INVALID);
+        }
+
+        let mut chain = Vec::with_capacity(items.len());
+
+        for item in items {
+            let Value::String(der) = item else {
+                return Err(INVALID);
+            };
+
+            if Base64::decode_vec(&der).map_or(true, |der| der.is_empty()) {
+                return Err(INVALID);
+            }
+
+            chain.push(der);
+        }
+
+        Ok(Some(chain))
+    }
+}
