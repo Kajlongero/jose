@@ -16,11 +16,15 @@ mod header_json;
 
 mod jws_builder;
 
+mod signed_parts;
+
 mod signer_errors;
 
 mod signature_len;
 
 mod signing_errors;
+
+mod compact_detached;
 
 #[cfg(test)]
 mod tests;
@@ -37,6 +41,10 @@ pub use compact::CompactBuilder;
 
 pub use jws_builder::JwsBuilder;
 
+pub use mode::CompactDetachedJws;
+
 pub use signer_errors::SignerErrors;
 
 pub use signing_errors::SigningErrors;
+
+pub use compact_detached::CompactDetachedSigning;

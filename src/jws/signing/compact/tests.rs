@@ -16,8 +16,6 @@ use crate::jwa::Rs256;
 
 use crate::jws::Signer;
 
-use crate::key::Secret;
-
 use crate::jwa::Ed25519;
 
 use crate::key::Private;
@@ -32,18 +30,11 @@ use crate::header::ExtraParamErrors;
 
 use crate::jwa::TypedSigningAlgorithm;
 
+use crate::jws::signing::tests::rfc_7515_a_1;
+
 use crate::jws::signing::tests::rfc_7515_a_2;
 
 use super::CompactSigning;
-
-fn rfc_7515_a_1() -> Key<Secret<Hs256>> {
-    let secret = base64url::decode(
-        "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow",
-    )
-    .unwrap();
-
-    Key::from_bytes(&secret).unwrap()
-}
 
 /// A signer of `A` that gives `signature`, whatever it is asked to sign.
 struct Returns<A> {

@@ -20,6 +20,10 @@ pub use signing::CompactSigning;
 
 pub use signing::CompactBuilder;
 
+pub use signing::CompactDetachedJws;
+
+pub use signing::CompactDetachedSigning;
+
 pub use crate::header::TokenType;
 
 pub use crate::header::ContentType;

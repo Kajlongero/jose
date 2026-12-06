@@ -29,10 +29,6 @@ impl ForCompact {
     }
 }
 
-impl Sealed for ForCompact {}
-
-impl HeaderTarget for ForCompact {}
-
 impl HeaderBuilder<ForCompact> {
     pub fn payload<P>(self, payload: P) -> CompactSigning
     where
@@ -41,3 +37,7 @@ impl HeaderBuilder<ForCompact> {
         CompactSigning::new(self.into_header(), payload.into())
     }
 }
+
+impl Sealed for ForCompact {}
+
+impl HeaderTarget for ForCompact {}

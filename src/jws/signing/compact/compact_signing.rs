@@ -2,17 +2,11 @@ use crate::jws::Signer;
 
 use crate::jws::CompactJws;
 
-use crate::base64url::encode;
-
 use crate::jws::SigningErrors;
 
 use crate::header::ProtectedHeader;
 
-use crate::jwa::TypedSigningAlgorithm;
-
-use crate::jws::signing::header_json::header_json;
-
-use crate::jws::signing::signature_len::check_signature_len;
+use crate::jws::signing::signed_parts::SignedParts;
 
 /// The last step of a compact JWS (RFC 7515 §7.1): the header and the payload are set, the key
 /// signs.
@@ -34,25 +28,16 @@ impl CompactSigning {
     where
         S: Signer,
     {
-        let alg = S::Alg::ALG;
-
-        let header = header_json(alg, &self.header)?;
-
+        // `header..signature` is the form of a detached one (RFC 7515 Appendix F).
         if self.payload.is_empty() {
             return Err(SigningErrors::EmptyPayload);
         }
 
-        // JWS Signing Input (RFC 7515 §5.1), the token without its signature.
-        let mut token = format!("{}.{}", encode(header.as_bytes()), encode(&self.payload));
+        let signed = SignedParts::sign(&self.header, &self.payload, key)?;
 
-        let signature = key.sign(token.as_bytes())?;
-
-        check_signature_len(alg, &signature)?;
-
-        token.push('.');
-
-        token.push_str(&encode(&signature));
-
-        Ok(token)
+        Ok(format!(
+            "{}.{}.{}",
+            signed.header, signed.payload, signed.signature
+        ))
     }
 }

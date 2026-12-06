@@ -222,19 +222,22 @@ fn es512_signs_as_rfc_6979_appendix_a_2_7_says() {
     );
 }
 
-#[test]
-fn hs256_signs_the_jws_of_rfc_7515_appendix_a_1() {
+/// The key of RFC 7515 A.1, the one its HS256 example signs with.
+pub(super) fn rfc_7515_a_1() -> Key<Secret<Hs256>> {
     let secret = base64url::decode(
         "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow",
     )
     .unwrap();
 
+    Key::from_bytes(&secret).unwrap()
+}
+
+#[test]
+fn hs256_signs_the_jws_of_rfc_7515_appendix_a_1() {
     let signature = base64url::decode("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk").unwrap();
 
-    let key = Key::<Secret<Hs256>>::from_bytes(&secret).unwrap();
-
     assert_eq!(
-        key.sign(b"eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ"),
+        rfc_7515_a_1().sign(b"eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ"),
         Ok(signature)
     );
 }
