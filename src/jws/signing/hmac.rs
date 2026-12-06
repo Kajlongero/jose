@@ -1,0 +1,68 @@
+use hmac::Hmac;
+
+use hmac::Mac as _;
+
+use hmac::KeyInit as _;
+
+use sha2::Sha256;
+
+use sha2::Sha384;
+
+use sha2::Sha512;
+
+use crate::key::Key;
+
+use crate::jwa::Hs256;
+
+use crate::jwa::Hs384;
+
+use crate::jwa::Hs512;
+
+use crate::key::Secret;
+
+use super::signer::Signer;
+
+use super::signer_errors::SignerErrors;
+
+/// HMAC with SHA-256 (RFC 7518 §3.2): 32 bytes. The secret already has at least that many: the
+/// key checked it when it was made.
+impl Signer for Key<Secret<Hs256>> {
+    type Alg = Hs256;
+
+    fn sign(&self, signing_input: &[u8]) -> Result<Vec<u8>, SignerErrors> {
+        let mut mac = Hmac::<Sha256>::new_from_slice(self.held().secret())
+            .map_err(|_| SignerErrors::Backend)?;
+
+        mac.update(signing_input);
+
+        Ok(mac.finalize().into_bytes().to_vec())
+    }
+}
+
+/// HMAC with SHA-384 (RFC 7518 §3.2): 48 bytes, as [`Hs256`].
+impl Signer for Key<Secret<Hs384>> {
+    type Alg = Hs384;
+
+    fn sign(&self, signing_input: &[u8]) -> Result<Vec<u8>, SignerErrors> {
+        let mut mac = Hmac::<Sha384>::new_from_slice(self.held().secret())
+            .map_err(|_| SignerErrors::Backend)?;
+
+        mac.update(signing_input);
+
+        Ok(mac.finalize().into_bytes().to_vec())
+    }
+}
+
+/// HMAC with SHA-512 (RFC 7518 §3.2): 64 bytes, as [`Hs256`].
+impl Signer for Key<Secret<Hs512>> {
+    type Alg = Hs512;
+
+    fn sign(&self, signing_input: &[u8]) -> Result<Vec<u8>, SignerErrors> {
+        let mut mac = Hmac::<Sha512>::new_from_slice(self.held().secret())
+            .map_err(|_| SignerErrors::Backend)?;
+
+        mac.update(signing_input);
+
+        Ok(mac.finalize().into_bytes().to_vec())
+    }
+}

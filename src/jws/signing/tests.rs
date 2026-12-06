@@ -8,6 +8,14 @@ use crate::jwa::Es384;
 
 use crate::jwa::Es512;
 
+use crate::jwa::Hs256;
+
+use crate::jwa::Hs384;
+
+use crate::jwa::Hs512;
+
+use crate::key::Secret;
+
 use crate::jwa::Ed25519;
 
 use crate::key::Private;
@@ -179,5 +187,59 @@ fn es512_signs_as_rfc_6979_appendix_a_2_7_says() {
                 "1FBD0013C674AA79CB39849527916CE301C66EA7CE8B80682786AD60F98F7E78A19CA69EFF5C57400E3B3A0AD66CE0978214D13BAF4E9AC60752F7B155E2DE4DCE3",
             ),
         ],
+    );
+}
+
+#[test]
+fn hs256_signs_the_jws_of_rfc_7515_appendix_a_1() {
+    let secret = base64url::decode(
+        "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow",
+    )
+    .unwrap();
+
+    let signature = base64url::decode("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk").unwrap();
+
+    let key = Key::<Secret<Hs256>>::from_bytes(&secret).unwrap();
+
+    assert_eq!(
+        key.sign(b"eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ"),
+        Ok(signature)
+    );
+}
+
+/// RFC 4231 test cases 6 and 7: the only ones whose key, 131 bytes, is as long as RFC 7518 §3.2
+/// asks of HS512, so that the key takes it.
+fn signs_as_rfc_4231<S>(key: &S, case_6: &str, case_7: &str)
+where
+    S: Signer,
+{
+    let data_6 = "54657374205573696e67204c6172676572205468616e20426c6f636b2d53697a65204b6579202d2048617368204b6579204669727374";
+
+    let data_7 = "5468697320697320612074657374207573696e672061206c6172676572207468616e20626c6f636b2d73697a65206b657920616e642061206c6172676572207468616e20626c6f636b2d73697a6520646174612e20546865206b6579206e6565647320746f20626520686173686564206265666f7265206265696e6720757365642062792074686520484d414320616c676f726974686d2e";
+
+    assert_eq!(key.sign(&unhex(data_6)), Ok(unhex(case_6)), "test case 6");
+    assert_eq!(key.sign(&unhex(data_7)), Ok(unhex(case_7)), "test case 7");
+}
+
+#[test]
+fn hs256_hs384_and_hs512_sign_as_rfc_4231_says() {
+    let secret = [0xaa; 131];
+
+    signs_as_rfc_4231(
+        &Key::<Secret<Hs256>>::from_bytes(&secret).unwrap(),
+        "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54",
+        "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2",
+    );
+
+    signs_as_rfc_4231(
+        &Key::<Secret<Hs384>>::from_bytes(&secret).unwrap(),
+        "4ece084485813e9088d2c63a041bc5b44f9ef1012a2b588f3cd11f05033ac4c60c2ef6ab4030fe8296248df163f44952",
+        "6617178e941f020d351e2f254e8fd32c602420feb0b8fb9adccebb82461e99c5a678cc31e799176d3860e6110c46523e",
+    );
+
+    signs_as_rfc_4231(
+        &Key::<Secret<Hs512>>::from_bytes(&secret).unwrap(),
+        "80b24263c7c1a3ebb71493c1dd7be8b49b46d1f41b4aeec1121b013783f8f3526b56d037e05f2598bd0fd2215d6a1e5295e64f73f63f0aec8b915a985d786598",
+        "e37b6a775dc87dbaa4dfa9f96e5e3ffddebd71f8867289865df5a32d20cdc944b6022cac3c4982b10d5eeb55c3e4de15134676fb6de0446065c97440fa8c6a58",
     );
 }

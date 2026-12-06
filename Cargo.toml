@@ -66,11 +66,19 @@ version = "0.7.11"
 default-features = false
 features = ["alloc", "zeroize"]
 
-# SHA-256 for JWK thumbprints (RFC 7638). Already in the tree through ed25519-dalek, p256, p384,
+# SHA-256 for JWK thumbprints (RFC 7638), and the hashes of HS256, HS384 and HS512, whose state
+# comes from the key and is wiped on drop. Already in the tree through ed25519-dalek, p256, p384,
 # p521 and rsa.
 [dependencies.sha2]
 version = "0.11.1"
 default-features = false
+features = ["zeroize"]
+
+# HS256, HS384 and HS512 (RFC 7518 §3.2), over the same digest 0.11 as sha2. `zeroize` reaches the
+# buffers through digest; the states keyed by the secret are the ones of sha2.
+[dependencies.hmac]
+version = "0.13.0"
+features = ["zeroize"]
 
 # Randomness for generated keys, straight from the operating system on every platform it builds
 # for. `SysRng` is the TryCryptoRng of rand_core 0.10, the one rand_core already in the tree.

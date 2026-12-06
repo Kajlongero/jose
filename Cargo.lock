@@ -288,6 +288,7 @@ dependencies = [
  "ed25519-dalek",
  "elliptic-curve",
  "getrandom",
+ "hmac",
  "p256",
  "p384",
  "p521",
