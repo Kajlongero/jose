@@ -40,4 +40,9 @@ impl Ed25519PublicKey {
     pub(crate) fn as_bytes(&self) -> &[u8; 32] {
         self.0.as_bytes()
     }
+
+    /// The key of the backend, for whoever verifies with it: this type only keeps it valid.
+    pub(crate) fn verifying_key(&self) -> &VerifyingKey {
+        &self.0
+    }
 }

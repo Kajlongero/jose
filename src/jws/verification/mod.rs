@@ -1,0 +1,14 @@
+mod sealed;
+
+mod ed25519;
+
+mod verifier;
+
+mod verifier_errors;
+
+#[cfg(test)]
+mod tests;
+
+pub use verifier::Verifier;
+
+pub use verifier_errors::VerifierErrors;

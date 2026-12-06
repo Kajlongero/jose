@@ -2,6 +2,8 @@ mod entry;
 
 mod signing;
 
+mod verification;
+
 pub use entry::Jws;
 
 pub use signing::Signer;
@@ -35,6 +37,10 @@ pub use signing::CompactDetachedBuilder;
 pub use signing::UnencodedDetachedSigning;
 
 pub use signing::UnencodedDetachedBuilder;
+
+pub use verification::Verifier;
+
+pub use verification::VerifierErrors;
 
 pub use crate::header::TokenType;
 
