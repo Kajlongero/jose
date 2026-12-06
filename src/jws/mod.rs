@@ -2,6 +2,8 @@ mod entry;
 
 mod signing;
 
+mod constants;
+
 mod verification;
 
 pub use entry::Jws;

@@ -2,9 +2,13 @@ mod rsa;
 
 mod hmac;
 
+mod mode;
+
 mod ecdsa;
 
 mod sealed;
+
+mod compact;
 
 mod ed25519;
 
