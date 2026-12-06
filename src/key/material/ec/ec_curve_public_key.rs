@@ -52,4 +52,9 @@ where
     pub(crate) fn y(&self) -> FieldBytes<C> {
         self.0.as_affine().y()
     }
+
+    /// The key of the backend, for whoever verifies with it: this type only keeps it valid.
+    pub(crate) fn public_key(&self) -> &PublicKey<C> {
+        &self.0
+    }
 }

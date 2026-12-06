@@ -1,3 +1,5 @@
+mod ecdsa;
+
 mod sealed;
 
 mod ed25519;

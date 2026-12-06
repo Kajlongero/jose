@@ -2,13 +2,25 @@ use crate::key::Key;
 
 use crate::base64url;
 
+use crate::jwa::Es256;
+
+use crate::jwa::Es384;
+
+use crate::jwa::Es512;
+
 use crate::jwa::Ed25519;
 
 use crate::key::Public;
 
+use elliptic_curve::FieldBytes;
+
 use super::verifier::Verifier;
 
+use elliptic_curve::CurveArithmetic;
+
 use super::verifier_errors::VerifierErrors;
+
+use crate::key::material::EcCurvePublicKey;
 
 use crate::key::material::Ed25519PublicKey;
 
@@ -16,6 +28,39 @@ fn unhex(text: &str) -> Vec<u8> {
     (0..text.len() / 2)
         .map(|i| u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap())
         .collect()
+}
+
+/// RFC 6979 writes a number without its leading zeros; RFC 7518 §3.4 writes it on `bytes`.
+fn padded(hex: &str, bytes: usize) -> Vec<u8> {
+    unhex(&format!("{hex:0>width$}", width = bytes * 2))
+}
+
+/// The point of `C` at `(x, y)`, each the full width of the field.
+fn ec<C>(x: &[u8], y: &[u8]) -> EcCurvePublicKey<C>
+where
+    C: CurveArithmetic,
+{
+    EcCurvePublicKey::from_coordinates(
+        &FieldBytes::<C>::try_from(x).unwrap(),
+        &FieldBytes::<C>::try_from(y).unwrap(),
+    )
+    .unwrap()
+}
+
+/// Each `(message, r, s)` as `R‖S`, `width` bytes each, verified by `key`.
+fn verifies_as_rfc_6979<V>(key: &V, width: usize, vectors: [(&str, &str, &str); 2])
+where
+    V: Verifier,
+{
+    for (message, r, s) in vectors {
+        let signature = [padded(r, width), padded(s, width)].concat();
+
+        assert_eq!(
+            key.verify(message.as_bytes(), &signature),
+            Ok(()),
+            "{message}"
+        );
+    }
 }
 
 fn ed25519(public: &[u8]) -> Key<Public<Ed25519>> {
@@ -113,4 +158,209 @@ fn ed25519_refuses_what_its_key_did_not_sign() {
     );
 
     assert_eq!(key.verify(&message, &[]), refused);
+}
+
+/// RFC 6979 A.2.5: `sample` and `test` signed with SHA-256, the hash JWA pairs with P-256.
+const RFC_6979_A_2_5: [(&str, &str, &str); 2] = [
+    (
+        "sample",
+        "EFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716",
+        "F7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8",
+    ),
+    (
+        "test",
+        "F1ABB023518351CD71D881567B1EA663ED3EFCF6C5132B354F28D3B0B7D38367",
+        "019F4113742A2B14BD25926B49C649155F267E60D3814B4C0CC84250E46F0083",
+    ),
+];
+
+/// RFC 6979 A.2.7: the same, with SHA-512, the hash JWA pairs with P-521.
+const RFC_6979_A_2_7: [(&str, &str, &str); 2] = [
+    (
+        "sample",
+        "0C328FAFCBD79DD77850370C46325D987CB525569FB63C5D3BC53950E6D4C5F174E25A1EE9017B5D450606ADD152B534931D7D4E8455CC91F9B15BF05EC36E377FA",
+        "0617CCE7CF5064806C467F678D3B4080D6F1CC50AF26CA209417308281B68AF282623EAA63E5B5C0723D8B8C37FF0777B1A20F8CCB1DCCC43997F1EE0E44DA4A67A",
+    ),
+    (
+        "test",
+        "13E99020ABF5CEE7525D16B69B229652AB6BDF2AFFCAEF38773B4B7D08725F10CDB93482FDCC54EDCEE91ECA4166B2A7C6265EF0CE2BD7051B7CEF945BABD47EE6D",
+        "1FBD0013C674AA79CB39849527916CE301C66EA7CE8B80682786AD60F98F7E78A19CA69EFF5C57400E3B3A0AD66CE0978214D13BAF4E9AC60752F7B155E2DE4DCE3",
+    ),
+];
+
+fn rfc_6979_a_2_5() -> Key<Public<Es256>> {
+    Key::from_held(ec(
+        &unhex("60FED4BA255A9D31C961EB74C6356D68C049B8923B61FA6CE669622E60F29FB6"),
+        &unhex("7903FE1008B8BC99A41AE9E95628BC64F2F1B20C2D7E9F5177A3C294D4462299"),
+    ))
+}
+
+fn rfc_6979_a_2_7() -> Key<Public<Es512>> {
+    Key::from_held(ec(
+        &padded(
+            "1894550D0785932E00EAA23B694F213F8C3121F86DC97A04E5A7167DB4E5BCD371123D46E45DB6B5D5370A7F20FB633155D38FFA16D2BD761DCAC474B9A2F5023A4",
+            66,
+        ),
+        &padded(
+            "0493101C962CD4D2FDDF782285E64584139C2F91B47F87FF82354D6630F746A28A0DB25741B5B34A828008B22ACC23F924FAAFBD4D33F81EA66956DFEAA2BFDFCF5",
+            66,
+        ),
+    ))
+}
+
+fn rfc_7515_a_3() -> Key<Public<Es256>> {
+    Key::from_held(ec(
+        &base64url::decode("f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU").unwrap(),
+        &base64url::decode("x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0").unwrap(),
+    ))
+}
+
+#[test]
+fn es256_verifies_as_rfc_6979_appendix_a_2_5_says() {
+    verifies_as_rfc_6979(&rfc_6979_a_2_5(), 32, RFC_6979_A_2_5);
+}
+
+/// RFC 6979 A.2.6, with SHA-384: the hash JWA pairs with P-384.
+#[test]
+fn es384_verifies_as_rfc_6979_appendix_a_2_6_says() {
+    let key: Key<Public<Es384>> = Key::from_held(ec(
+        &unhex(
+            "EC3A4E415B4E19A4568618029F427FA5DA9A8BC4AE92E02E06AAE5286B300C64DEF8F0EA9055866064A254515480BC13",
+        ),
+        &unhex(
+            "8015D9B72D7D57244EA8EF9AC0C621896708A59367F9DFB9F54CA84B3F1C9DB1288B231C3AE0D4FE7344FD2533264720",
+        ),
+    ));
+
+    verifies_as_rfc_6979(
+        &key,
+        48,
+        [
+            (
+                "sample",
+                "94EDBB92A5ECB8AAD4736E56C691916B3F88140666CE9FA73D64C4EA95AD133C81A648152E44ACF96E36DD1E80FABE46",
+                "99EF4AEB15F178CEA1FE40DB2603138F130E740A19624526203B6351D0A3A94FA329C145786E679E7B82C71A38628AC8",
+            ),
+            (
+                "test",
+                "8203B63D3C853E8D77227FB377BCF7B7B772E97892A80F36AB775D509D7A5FEB0542A7F0812998DA8F1DD3CA3CF023DB",
+                "DDD0760448D42D8A43AF45AF836FCE4DE8BE06B485E9B61B827C2F13173923E06A739F040649A667BF3B828246BAA5A5",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn es512_verifies_as_rfc_6979_appendix_a_2_7_says() {
+    verifies_as_rfc_6979(&rfc_6979_a_2_7(), 66, RFC_6979_A_2_7);
+}
+
+/// Signed with a `k` of chance, not of RFC 6979: what most signers out there do.
+#[test]
+fn es256_and_es512_verify_the_jws_of_rfc_7515_appendices_a_3_and_a_4() {
+    let es512: Key<Public<Es512>> = Key::from_held(ec(
+        &base64url::decode(
+            "AekpBQ8ST8a8VcfVOTNl353vSrDCLLJXmPk06wTjxrrjcBpXp5EOnYG_NjFZ6OvLFV1jSfS9tsz4qUxcWceqwQGk",
+        )
+        .unwrap(),
+        &base64url::decode(
+            "ADSmRA43Z1DSNx_RvcLI87cdL07l6jQyyBXMoxVg_l2Th-x3S1WDhjDly79ajL4Kkd0AZMaZmh9ubmf63e3kyMj2",
+        )
+        .unwrap(),
+    ));
+
+    let a_3 = base64url::decode(
+        "DtEhU3ljbEg8L38VWAfUAqOyKAM6-Xx-F4GawxaepmXFCgfTjDxw5djxLa8ISlSApmWQxfKTUJqPP3-Kg6NU1Q",
+    )
+    .unwrap();
+
+    let a_4 = base64url::decode(
+        "AdwMgeerwtHoh-l192l60hp9wAHZFVJbLfD_UxMi70cwnZOYaRI1bKPWROc-mZZqwqT2SI-KGDKB34XO0aw_7XdtAG8GaSwFKdCAPZgoXD2YBJZCPEX3xKpRwcdOO8KpEHwJjyqOgzDO7iKvU8vcnwNrmxYbSW9ERBXukOXolLzeO_Jn",
+    )
+    .unwrap();
+
+    assert_eq!(
+        rfc_7515_a_3().verify(
+            b"eyJhbGciOiJFUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ",
+            &a_3
+        ),
+        Ok(())
+    );
+
+    assert_eq!(
+        es512.verify(b"eyJhbGciOiJFUzUxMiJ9.UGF5bG9hZA", &a_4),
+        Ok(())
+    );
+}
+
+/// RFC 6979 A.2.5 `sample`, changed: the message, and the key, the one of RFC 7515 A.3.
+#[test]
+fn ecdsa_refuses_what_its_key_did_not_sign() {
+    let [(message, r, s), _] = RFC_6979_A_2_5;
+
+    let signature = [unhex(r), unhex(s)].concat();
+
+    let refused = Err(VerifierErrors::InvalidSignature);
+
+    assert_eq!(rfc_6979_a_2_5().verify(b"samplf", &signature), refused);
+
+    assert_eq!(
+        rfc_7515_a_3().verify(message.as_bytes(), &signature),
+        refused
+    );
+}
+
+/// What RFC 7518 §3.4 does not write: `R‖S` in DER, and P-521 with the zero that starts `R`
+/// dropped, as some libraries shorten it.
+#[test]
+fn ecdsa_refuses_der_and_a_shortened_signature() {
+    let [(message, r, s), _] = RFC_6979_A_2_5;
+
+    // Both start with a bit set, so each integer takes a zero before it.
+    let der = [
+        &[0x30, 0x46, 0x02, 0x21, 0x00][..],
+        &unhex(r),
+        &[0x02, 0x21, 0x00],
+        &unhex(s),
+    ]
+    .concat();
+
+    let [(message_521, r_521, s_521), _] = RFC_6979_A_2_7;
+
+    let r_521 = padded(r_521, 66);
+
+    assert_eq!(r_521[0], 0);
+
+    let shortened = [&r_521[1..], &padded(s_521, 66)].concat();
+
+    let refused = Err(VerifierErrors::InvalidSignature);
+
+    assert_eq!(rfc_6979_a_2_5().verify(message.as_bytes(), &der), refused);
+
+    assert_eq!(
+        rfc_6979_a_2_7().verify(message_521.as_bytes(), &shortened),
+        refused
+    );
+}
+
+/// CVE-2022-21449 took `R = S = 0` for any message. An `R` equal to the order of the group is zero
+/// once reduced.
+#[test]
+fn ecdsa_refuses_an_r_or_s_of_zero_or_of_the_order() {
+    let [(message, _, s), _] = RFC_6979_A_2_5;
+
+    // `q` of RFC 6979 A.2.5.
+    let order = unhex("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551");
+
+    let refused = Err(VerifierErrors::InvalidSignature);
+
+    assert_eq!(
+        rfc_6979_a_2_5().verify(message.as_bytes(), &[0; 64]),
+        refused
+    );
+
+    assert_eq!(
+        rfc_6979_a_2_5().verify(message.as_bytes(), &[order, unhex(s)].concat()),
+        refused
+    );
 }
