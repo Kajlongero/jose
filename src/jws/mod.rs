@@ -10,6 +10,8 @@ pub use signing::JwsBuilder;
 
 pub use signing::ForCompact;
 
+pub use signing::CompactJws;
+
 pub use signing::SignerErrors;
 
 pub use signing::SigningErrors;

@@ -1,5 +1,7 @@
 use crate::jws::Signer;
 
+use crate::jws::CompactJws;
+
 use crate::base64url::encode;
 
 use crate::jws::SigningErrors;
@@ -28,7 +30,7 @@ impl CompactSigning {
     /// `header.payload.signature`, each in base64url, with the `alg` of the key in the header.
     /// Nothing is signed when the header or the payload is refused, and no token comes out with a
     /// signature its alg can not have.
-    pub fn sign<S>(self, key: &S) -> Result<String, SigningErrors>
+    pub fn sign<S>(self, key: &S) -> Result<CompactJws, SigningErrors>
     where
         S: Signer,
     {

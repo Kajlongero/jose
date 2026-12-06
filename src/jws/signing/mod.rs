@@ -2,6 +2,8 @@ mod rsa;
 
 mod hmac;
 
+mod mode;
+
 mod ecdsa;
 
 mod signer;
@@ -24,6 +26,8 @@ mod signing_errors;
 mod tests;
 
 pub use signer::Signer;
+
+pub use mode::CompactJws;
 
 pub use compact::ForCompact;
 
