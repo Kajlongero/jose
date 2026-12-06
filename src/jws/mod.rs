@@ -62,6 +62,8 @@ pub use verification::UnverifiedPayload;
 
 pub use verification::VerificationErrors;
 
+pub use verification::UnverifiedCompactDetached;
+
 pub use crate::header::TokenType;
 
 pub use crate::header::AlgErrors;

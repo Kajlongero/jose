@@ -26,6 +26,8 @@ mod verifier_errors;
 
 mod compact_segments;
 
+mod compact_detached;
+
 mod verification_errors;
 
 #[cfg(test)]
@@ -52,3 +54,5 @@ pub use compact_errors::CompactErrors;
 pub use verifier_errors::VerifierErrors;
 
 pub use verification_errors::VerificationErrors;
+
+pub use compact_detached::UnverifiedCompactDetached;

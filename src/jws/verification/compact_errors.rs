@@ -20,8 +20,8 @@ use crate::jws::verification::mode::ModeErrors;
 
 use crate::jws::verification::unverified::HeaderReadErrors;
 
-/// Why the token was not read as a compact JWS with its payload inside. Nothing here depends on
-/// the key. No variant carries text from the token.
+/// Why the token was not read as a compact JWS of the mode chosen. Nothing here depends on the
+/// key. No variant carries text from the token.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompactErrors {
     HeaderDecoding(HeaderDecodingErrors),
@@ -48,7 +48,8 @@ pub enum CompactErrors {
     /// Longer than 64 KiB, checked before it is split.
     TokenTooLarge,
 
-    /// Not canonical base64url, or padded.
+    /// Not canonical base64url, or padded. Only with the payload inside: a detached one is never
+    /// decoded.
     PayloadNotBase64Url,
 
     /// Not canonical base64url, or padded: one encoding per signature, so no second token verifies

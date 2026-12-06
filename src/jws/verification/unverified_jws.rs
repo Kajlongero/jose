@@ -4,6 +4,8 @@ use super::compact::UnverifiedCompact;
 
 use super::compact_errors::CompactErrors;
 
+use super::compact_detached::UnverifiedCompactDetached;
+
 impl Jws {
     /// A JWS to verify, as it came: nothing is read until its serialization is chosen, as when
     /// one is made. The key verifies last, and the `alg` is the one of its type, never the one the
@@ -43,5 +45,11 @@ impl<'t> UnverifiedJws<'t> {
     /// `header.payload.signature`. Read and checked in shape, NOT verified.
     pub fn compact(self) -> Result<UnverifiedCompact<'t>, CompactErrors> {
         UnverifiedCompact::read(self.0)
+    }
+
+    /// The compact serialization without its payload (RFC 7515 Appendix F): `header..signature`.
+    /// Read and checked in shape, NOT verified: the payload comes apart, after the header.
+    pub fn compact_detached(self) -> Result<UnverifiedCompactDetached<'t>, CompactErrors> {
+        UnverifiedCompactDetached::read(self.0)
     }
 }

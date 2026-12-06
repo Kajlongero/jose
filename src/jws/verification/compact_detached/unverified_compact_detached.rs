@@ -1,0 +1,191 @@
+use std::ops::Deref;
+
+use crate::base64url;
+
+use crate::jws::Verifier;
+
+use crate::jws::HeaderBuilder;
+
+use crate::jws::CompactErrors;
+
+use crate::jws::VerifiedHeader;
+
+use crate::jws::VerificationErrors;
+
+use crate::jws::verification::mode::ModeErrors;
+
+use crate::jws::verification::unverified::UnverifiedHeader;
+
+use crate::jws::verification::compact_segments::CompactSegments;
+
+/// A compact JWS whose payload travels apart (RFC 7515 Appendix F), read and checked in shape,
+/// NOT verified. `P` is the payload: none until it is given, and nothing verifies before it.
+///
+/// ```compile_fail,E0599
+/// use kauthnz_jose::key::Key;
+///
+/// use kauthnz_jose::jws::Jws;
+///
+/// use kauthnz_jose::jwa::Hs256;
+///
+/// use kauthnz_jose::key::Secret;
+///
+/// let key = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32]).unwrap();
+///
+/// let _ = Jws::verifier("").compact_detached().unwrap().verify(&key);
+/// ```
+#[derive(Debug)]
+pub struct UnverifiedCompactDetached<'t, P = ()> {
+    header: UnverifiedHeader,
+
+    payload: P,
+
+    /// Empty when the token has none: refused by every key, by its length.
+    signature: Vec<u8>,
+
+    /// The header as it came: the signing input is it, a dot and the payload given, encoded
+    /// (RFC 7515 §5.1).
+    encoded_header: &'t str,
+}
+
+impl<'t> UnverifiedCompactDetached<'t> {
+    pub(crate) fn read(token: &'t str) -> Result<Self, CompactErrors> {
+        let CompactSegments {
+            header: encoded_header,
+            payload,
+            signature,
+            ..
+        } = CompactSegments::cut(token)?;
+
+        let header = UnverifiedHeader::read(encoded_header)?;
+
+        if !payload.is_empty() {
+            return Err(ModeErrors::AttachedPayload.into());
+        }
+
+        if !header.b64() {
+            return Err(ModeErrors::UnencodedPayload.into());
+        }
+
+        Ok(Self {
+            header,
+
+            payload: (),
+
+            signature: base64url::decode(signature)
+                .map_err(|_| CompactErrors::SignatureNotBase64Url)?,
+
+            encoded_header,
+        })
+    }
+
+    /// Its header: to look at it, NOT authenticated, and to require of it `typ`, `cty` and the
+    /// extensions of yours `crit` may list, before the payload.
+    pub fn headers(self) -> HeaderBuilder<Self> {
+        HeaderBuilder::new(self)
+    }
+
+    /// The payload that was signed, as it is: the token is whole again (RFC 7515 Appendix F).
+    pub fn payload<'p>(self, payload: &'p [u8]) -> UnverifiedCompactDetached<'t, &'p [u8]> {
+        UnverifiedCompactDetached {
+            payload,
+
+            header: self.header,
+            signature: self.signature,
+            encoded_header: self.encoded_header,
+        }
+    }
+}
+
+impl<'t, 'p> UnverifiedCompactDetached<'t, &'p [u8]> {
+    /// The rules of the header first, as in [`UnverifiedCompact::verify`]. Then the signature,
+    /// over the header as it came and the payload given, encoded. Only the header comes out: the
+    /// payload is yours already.
+    ///
+    /// [`UnverifiedCompact::verify`]: crate::jws::UnverifiedCompact::verify
+    pub fn verify<V>(self, key: &V) -> Result<VerifiedHeader, VerificationErrors>
+    where
+        V: Verifier,
+    {
+        self.header.check::<V>()?;
+
+        let signing_input = format!(
+            "{}.{}",
+            self.encoded_header,
+            base64url::encode(self.payload)
+        );
+
+        key.verify(signing_input.as_bytes(), &self.signature)?;
+
+        Ok(VerifiedHeader::new(self.header))
+    }
+}
+
+/// The header of a compact JWS whose payload travels apart, and what you require of it before
+/// the payload. Its getters are the ones of [`UnverifiedHeader`], through `Deref`.
+impl<'t> HeaderBuilder<UnverifiedCompactDetached<'t>> {
+    /// An extension of yours that `crit` may list (RFC 7515 §4.1.11), checked when verifying
+    /// once every name is known. `b64` needs no asking.
+    pub fn understands(self, name: &'static str) -> Self {
+        self.with_crit(name)
+    }
+
+    /// As [`UnverifiedCompactDetached::payload`], with what was required here.
+    ///
+    /// ```
+    /// use kauthnz_jose::key::Key;
+    ///
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jwa::Hs256;
+    ///
+    /// use kauthnz_jose::key::Secret;
+    ///
+    /// use kauthnz_jose::jws::TokenType;
+    ///
+    /// struct AccessToken;
+    ///
+    /// impl TokenType for AccessToken {
+    ///     const TYP: &'static str = "at+jwt";
+    /// }
+    ///
+    /// let key = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32])?;
+    ///
+    /// let payload = r#"{"iss":"https://issuer.example"}"#;
+    ///
+    /// let token = Jws::signer()
+    ///     .compact_detached()
+    ///     .headers()
+    ///     .typ::<AccessToken>()
+    ///     .payload(payload)
+    ///     .sign(&key)?;
+    ///
+    /// let header = Jws::verifier(&token)
+    ///     .compact_detached()?
+    ///     .headers()
+    ///     .typ::<AccessToken>()
+    ///     .payload(payload.as_bytes())
+    ///     .verify(&key)?;
+    ///
+    /// assert_eq!(header.typ(), Some("at+jwt"));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn payload<'p>(self, payload: &'p [u8]) -> UnverifiedCompactDetached<'t, &'p [u8]> {
+        let (expected, mut detached) = self.into_parts();
+
+        detached.header.require(expected);
+
+        detached.payload(payload)
+    }
+}
+
+/// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
+/// whatever chooses the key. `typ` and `cty` called on it are the requirements of
+/// [`HeaderBuilder::typ`] and [`HeaderBuilder::cty`], never the getters.
+impl<'t> Deref for HeaderBuilder<UnverifiedCompactDetached<'t>> {
+    type Target = UnverifiedHeader;
+
+    fn deref(&self) -> &UnverifiedHeader {
+        &self.target().header
+    }
+}
