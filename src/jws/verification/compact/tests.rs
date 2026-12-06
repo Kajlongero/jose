@@ -1,14 +1,44 @@
+use crate::jws::Jws;
+
+use crate::key::Key;
+
+use crate::base64url;
+
+use crate::jwa::Es256;
+
+use crate::jwa::Hs256;
+
+use crate::jwa::Hs384;
+
+use crate::jws::Signer;
+
+use crate::key::Secret;
+
+use crate::key::Private;
+
 use super::CompactErrors;
+
+use crate::jws::Verifier;
 
 use super::UnverifiedCompact;
 
+use crate::jws::VerifierErrors;
+
 use crate::jwa::SigningAlgorithm;
+
+use crate::jws::VerificationErrors;
 
 use crate::jws::constants::MAX_TOKEN_LEN;
 
 use crate::jws::verification::mode::ModeErrors;
 
 const RFC_7515_A_1_SIGNING_INPUT: &str = "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ";
+
+const RFC_7515_A_1_SIGNATURE: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+
+/// The secret RFC 7515 A.1 signs its HS256 example with.
+const RFC_7515_A_1_SECRET: &str =
+    "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow";
 
 /// RFC 7797 §4.1, `{"alg":"HS256"}` signing `$.02`: the token the form cases are cut from.
 const HEADER: &str = "eyJhbGciOiJIUzI1NiJ9";
@@ -24,11 +54,39 @@ fn error_of(token: &str) -> Option<CompactErrors> {
     UnverifiedCompact::read(token).err()
 }
 
+fn refusal_of<V>(token: &str, key: &V) -> Option<VerificationErrors>
+where
+    V: Verifier,
+{
+    Jws::verifier(token).compact().unwrap().verify(key).err()
+}
+
+fn rfc_7515_a_1_token() -> String {
+    format!("{RFC_7515_A_1_SIGNING_INPUT}.{RFC_7515_A_1_SIGNATURE}")
+}
+
+fn rfc_7515_a_1_secret() -> Vec<u8> {
+    base64url::decode(RFC_7515_A_1_SECRET).unwrap()
+}
+
+fn rfc_7515_a_1_key() -> Key<Secret<Hs256>> {
+    Key::from_bytes(&rfc_7515_a_1_secret()).unwrap()
+}
+
+/// Signed by hand with the key of RFC 7515 A.1: the header as written, `$.02` inside.
+fn signed(header: &str) -> String {
+    let input = format!("{}.{PAYLOAD}", base64url::encode(header.as_bytes()));
+
+    let signature = rfc_7515_a_1_key().sign(input.as_bytes()).unwrap();
+
+    format!("{input}.{}", base64url::encode(&signature))
+}
+
 /// RFC 7515 A.1: the header with its CRLF and space, so a signing input encoded again would not be
 /// the one signed.
 #[test]
 fn reads_the_jws_of_rfc_7515_appendix_a_1() {
-    let token = format!("{RFC_7515_A_1_SIGNING_INPUT}.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk");
+    let token = rfc_7515_a_1_token();
 
     let compact = UnverifiedCompact::read(&token).unwrap();
 
@@ -130,4 +188,76 @@ fn the_payload_and_the_signature_are_only_canonical_base64url() {
             "{segment}"
         );
     }
+}
+
+/// RFC 7515 A.1 through the whole chain, with the key of its example.
+#[test]
+fn verifies_the_jws_of_rfc_7515_appendix_a_1() {
+    let jws = Jws::verifier(&rfc_7515_a_1_token())
+        .compact()
+        .unwrap()
+        .verify(&rfc_7515_a_1_key())
+        .unwrap();
+
+    assert_eq!(
+        jws.payload(),
+        b"{\"iss\":\"joe\",\r\n \"exp\":1300819380,\r\n \"http://example.com/is_root\":true}"
+    );
+}
+
+/// A key of the same alg that did not sign it: refused by the signature, the one check left.
+#[test]
+fn another_key_of_the_same_alg_refuses_it() {
+    let other = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32]).unwrap();
+
+    assert_eq!(
+        refusal_of(&rfc_7515_a_1_token(), &other),
+        Some(VerificationErrors::Verifier(
+            VerifierErrors::InvalidSignature
+        ))
+    );
+}
+
+/// RFC 8725 §2.1: the token says HS256, so a key typed with another alg refuses it for its alg,
+/// not its signature: the very secret of A.1 as HS384, and a public key.
+#[test]
+fn the_alg_is_the_one_of_the_key_never_the_one_of_the_token() {
+    let token = rfc_7515_a_1_token();
+
+    let hs384 = Key::<Secret<Hs384>>::from_bytes(&rfc_7515_a_1_secret()).unwrap();
+
+    assert_eq!(
+        refusal_of(&token, &hs384),
+        Some(VerificationErrors::AlgMismatch)
+    );
+
+    let es256 = Key::<Private<Es256>>::generate().unwrap().public();
+
+    assert_eq!(
+        refusal_of(&token, &es256),
+        Some(VerificationErrors::AlgMismatch)
+    );
+}
+
+/// RFC 7515 §4.1.11, with the `exp` of its example: an extension nothing understands refuses a
+/// token whose signature is good; `b64`, the one this library processes, does not.
+#[test]
+fn crit_lists_only_what_is_understood() {
+    let key = rfc_7515_a_1_key();
+
+    assert_eq!(
+        refusal_of(
+            &signed(r#"{"alg":"HS256","crit":["exp"],"exp":1363284000}"#),
+            &key
+        ),
+        Some(VerificationErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        refusal_of(
+            &signed(r#"{"alg":"HS256","b64":true,"crit":["b64"]}"#),
+            &key
+        ),
+        None
+    );
 }

@@ -42,9 +42,37 @@ pub use signing::UnencodedDetachedBuilder;
 
 pub use verification::Verifier;
 
+pub use verification::ModeErrors;
+
+pub use verification::VerifiedJws;
+
+pub use verification::CompactErrors;
+
+pub use verification::UnverifiedJws;
+
 pub use verification::VerifierErrors;
 
+pub use verification::VerifiedHeader;
+
+pub use verification::UnverifiedHeader;
+
+pub use verification::UnverifiedCompact;
+
+pub use verification::UnverifiedPayload;
+
+pub use verification::VerificationErrors;
+
 pub use crate::header::TokenType;
+
+pub use crate::header::AlgErrors;
+
+pub use crate::header::B64Errors;
+
+pub use crate::header::CtyErrors;
+
+pub use crate::header::TypErrors;
+
+pub use crate::header::CritErrors;
 
 pub use crate::header::ContentType;
 
@@ -55,3 +83,5 @@ pub use crate::header::HeaderTarget;
 pub use crate::header::HeaderBuilder;
 
 pub use crate::header::ExtraParamErrors;
+
+pub use crate::header::HeaderDecodingErrors;

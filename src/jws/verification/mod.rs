@@ -14,13 +14,37 @@ mod ed25519;
 
 mod verifier;
 
+mod verified;
+
 mod unverified;
 
+mod unverified_jws;
+
 mod verifier_errors;
+
+mod verification_errors;
 
 #[cfg(test)]
 mod tests;
 
+pub use mode::ModeErrors;
+
 pub use verifier::Verifier;
 
+pub use verified::VerifiedJws;
+
+pub use compact::CompactErrors;
+
+pub use verified::VerifiedHeader;
+
+pub use compact::UnverifiedCompact;
+
+pub use unverified::UnverifiedHeader;
+
+pub use unverified_jws::UnverifiedJws;
+
+pub use unverified::UnverifiedPayload;
+
 pub use verifier_errors::VerifierErrors;
+
+pub use verification_errors::VerificationErrors;

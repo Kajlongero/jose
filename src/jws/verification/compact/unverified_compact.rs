@@ -1,5 +1,17 @@
 use crate::base64url;
 
+use crate::header::B64;
+
+use crate::jws::Verifier;
+
+use crate::jws::VerifiedJws;
+
+use crate::jws::VerifiedHeader;
+
+use crate::jws::VerificationErrors;
+
+use crate::jwa::TypedSigningAlgorithm;
+
 use crate::jws::constants::MAX_TOKEN_LEN;
 
 use crate::jws::verification::mode::ModeErrors;
@@ -70,6 +82,29 @@ impl<'t> UnverifiedCompact<'t> {
     /// NOT authenticated: read it to choose the key and whether to verify.
     pub fn payload(&self) -> &UnverifiedPayload {
         &self.payload
+    }
+
+    /// The rules first, none needs the key: `crit` lists nothing but `b64`, and the `alg` of the
+    /// token is the one of the type of the key (RFC 8725 §3.1). Then the signature, over the
+    /// signing input as it came (RFC 7515 §5.2).
+    pub fn verify<V>(self, key: &V) -> Result<VerifiedJws, VerificationErrors>
+    where
+        V: Verifier,
+    {
+        if self.header.crit().iter().any(|name| name != B64) {
+            return Err(VerificationErrors::CritNotUnderstood);
+        }
+
+        if self.header.alg() != V::Alg::ALG {
+            return Err(VerificationErrors::AlgMismatch);
+        }
+
+        key.verify(self.signing_input.as_bytes(), &self.signature)?;
+
+        Ok(VerifiedJws::new(
+            VerifiedHeader::new(self.header),
+            self.payload.into_bytes(),
+        ))
     }
 
     #[cfg(test)]
