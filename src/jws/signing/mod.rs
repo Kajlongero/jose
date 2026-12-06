@@ -24,7 +24,11 @@ mod signature_len;
 
 mod signing_errors;
 
+mod signed_payload;
+
 mod compact_detached;
+
+mod unencoded_detached;
 
 #[cfg(test)]
 mod tests;
@@ -43,6 +47,8 @@ pub use jws_builder::JwsBuilder;
 
 pub use mode::CompactDetachedJws;
 
+pub use mode::UnencodedDetachedJws;
+
 pub use signer_errors::SignerErrors;
 
 pub use signing_errors::SigningErrors;
@@ -52,3 +58,5 @@ pub use compact_detached::ForCompactDetached;
 pub use compact_detached::CompactDetachedSigning;
 
 pub use compact_detached::CompactDetachedBuilder;
+
+pub use unencoded_detached::UnencodedDetachedSigning;

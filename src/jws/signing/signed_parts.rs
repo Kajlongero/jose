@@ -10,14 +10,15 @@ use super::header_json::header_json;
 
 use super::signing_errors::SigningErrors;
 
+use super::signed_payload::SignedPayload;
+
 use super::signature_len::check_signature_len;
 
-/// A JWS signed, each part in base64url: the protected header with the `alg` of the key, the
-/// payload, and the signature over both. Each serialization puts together the parts it carries.
+/// A JWS signed, each part in base64url: the protected header with the `alg` of the key and the
+/// signature over it and the payload. Each serialization puts together the parts it carries; the
+/// payload, the one that carries it.
 pub(crate) struct SignedParts {
     pub(crate) header: String,
-
-    pub(crate) payload: String,
 
     pub(crate) signature: String,
 }
@@ -27,7 +28,7 @@ impl SignedParts {
     /// not have.
     pub(crate) fn sign<S>(
         header: &ProtectedHeader,
-        payload: &[u8],
+        payload: SignedPayload<'_>,
         key: &S,
     ) -> Result<Self, SigningErrors>
     where
@@ -35,18 +36,21 @@ impl SignedParts {
     {
         let alg = S::Alg::ALG;
 
-        let header = encode(header_json(alg, header)?.as_bytes());
+        let header = encode(header_json(alg, payload.b64(), header)?.as_bytes());
 
-        let payload = encode(payload);
+        // JWS Signing Input (RFC 7515 §5.1, RFC 7797 §3).
+        let mut input = header.as_bytes().to_vec();
 
-        // JWS Signing Input (RFC 7515 §5.1).
-        let signature = key.sign(format!("{header}.{payload}").as_bytes())?;
+        input.push(b'.');
+
+        input.extend_from_slice(payload.as_bytes());
+
+        let signature = key.sign(&input)?;
 
         check_signature_len(alg, &signature)?;
 
         Ok(Self {
             header,
-            payload,
             signature: encode(&signature),
         })
     }

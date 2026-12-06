@@ -33,8 +33,8 @@ where
     json
 }
 
-/// As [`write_object`], with members that may also be arrays of strings: each element escaped
-/// as a JSON string, in the order given, without whitespace.
+/// As [`write_object`], with members that may also be arrays of strings, each element escaped
+/// as a JSON string, in the order given, without whitespace, or booleans, written bare.
 pub(crate) fn write_members(members: &BTreeMap<&str, Member<'_>>) -> String {
     let mut json = String::from("{");
 
@@ -48,6 +48,8 @@ pub(crate) fn write_members(members: &BTreeMap<&str, Member<'_>>) -> String {
         json.push(':');
 
         match value {
+            Member::Bool(flag) => json.push_str(&flag.to_string()),
+
             Member::Text(text) => json.push_str(&Value::from(*text).to_string()),
 
             Member::List(items) => {

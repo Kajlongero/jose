@@ -2,11 +2,15 @@ use crate::jws::Signer;
 
 use crate::jws::CompactJws;
 
+use crate::base64url::encode;
+
 use crate::jws::SigningErrors;
 
 use crate::header::ProtectedHeader;
 
 use crate::jws::signing::signed_parts::SignedParts;
+
+use crate::jws::signing::signed_payload::SignedPayload;
 
 /// The last step of a compact JWS (RFC 7515 §7.1): the header and the payload are set, the key
 /// signs.
@@ -33,11 +37,10 @@ impl CompactSigning {
             return Err(SigningErrors::EmptyPayload);
         }
 
-        let signed = SignedParts::sign(&self.header, &self.payload, key)?;
+        let payload = encode(&self.payload);
 
-        Ok(format!(
-            "{}.{}.{}",
-            signed.header, signed.payload, signed.signature
-        ))
+        let signed = SignedParts::sign(&self.header, SignedPayload::Base64Url(&payload), key)?;
+
+        Ok(format!("{}.{payload}.{}", signed.header, signed.signature))
     }
 }

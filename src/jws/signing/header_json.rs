@@ -18,11 +18,12 @@ use crate::header::ExtraParamErrors;
 
 use super::signing_errors::SigningErrors;
 
-/// The protected header as it is signed: the caller's, checked first, and `alg`, the one of the
-/// key. In the order of the names: the members of a JSON object have none of their own (RFC 8259
-/// §4).
+/// The protected header as it is signed: the caller's, checked first, `alg`, the one of the key,
+/// and `b64`, the one of the payload as it is signed. In the order of the names: the members of a
+/// JSON object have none of their own (RFC 8259 §4).
 pub(crate) fn header_json(
     alg: SigningAlgorithm,
+    b64: bool,
     header: &ProtectedHeader,
 ) -> Result<String, SigningErrors> {
     header.validate::<SigningErrors>()?;
@@ -62,8 +63,20 @@ pub(crate) fn header_json(
         );
     }
 
-    if !header.crit.is_empty() {
-        members.insert("crit", Member::List(header.crit.clone()));
+    let mut crit = Vec::new();
+
+    // `true` is the default and is never written (RFC 7797 §3). `false` goes in `crit` as well,
+    // so that whoever does not know `b64` refuses the JWS instead of misreading it (§6).
+    if !b64 {
+        members.insert("b64", Member::Bool(false));
+
+        crit.push("b64");
+    }
+
+    crit.extend(header.crit.iter().copied());
+
+    if !crit.is_empty() {
+        members.insert("crit", Member::List(crit));
     }
 
     for (name, value) in &header.extra {

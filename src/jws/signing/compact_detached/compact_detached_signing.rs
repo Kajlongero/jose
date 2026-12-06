@@ -1,5 +1,7 @@
 use crate::jws::Signer;
 
+use crate::base64url::encode;
+
 use crate::jws::SigningErrors;
 
 use crate::header::ProtectedHeader;
@@ -7,6 +9,8 @@ use crate::header::ProtectedHeader;
 use crate::jws::CompactDetachedJws;
 
 use crate::jws::signing::signed_parts::SignedParts;
+
+use crate::jws::signing::signed_payload::SignedPayload;
 
 /// The last step of a compact JWS whose payload travels apart (RFC 7515 Appendix F): the header
 /// and the payload are set, the key signs.
@@ -28,7 +32,9 @@ impl CompactDetachedSigning {
     where
         S: Signer,
     {
-        let signed = SignedParts::sign(&self.header, &self.payload, key)?;
+        let payload = encode(&self.payload);
+
+        let signed = SignedParts::sign(&self.header, SignedPayload::Base64Url(&payload), key)?;
 
         Ok(format!("{}..{}", signed.header, signed.signature))
     }
