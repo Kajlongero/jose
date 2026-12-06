@@ -47,4 +47,8 @@ pub use signer_errors::SignerErrors;
 
 pub use signing_errors::SigningErrors;
 
+pub use compact_detached::ForCompactDetached;
+
 pub use compact_detached::CompactDetachedSigning;
+
+pub use compact_detached::CompactDetachedBuilder;

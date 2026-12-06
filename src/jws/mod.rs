@@ -22,7 +22,11 @@ pub use signing::CompactBuilder;
 
 pub use signing::CompactDetachedJws;
 
+pub use signing::ForCompactDetached;
+
 pub use signing::CompactDetachedSigning;
+
+pub use signing::CompactDetachedBuilder;
 
 pub use crate::header::TokenType;
 

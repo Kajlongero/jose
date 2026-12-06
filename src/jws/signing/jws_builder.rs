@@ -2,6 +2,8 @@ use crate::jws::Jws;
 
 use super::compact::CompactBuilder;
 
+use super::compact_detached::CompactDetachedBuilder;
+
 impl Jws {
     /// A JWS to sign: the serialization first, as when one is read, then the header and the
     /// payload; the key signs last, and the `alg` of the header is the one of its type.
@@ -40,5 +42,11 @@ impl JwsBuilder {
     /// JWS Compact Serialization (RFC 7515 §7.1): `header.payload.signature`.
     pub fn compact(self) -> CompactBuilder {
         CompactBuilder::new()
+    }
+
+    /// The compact serialization without its payload (RFC 7515 Appendix F): `header..signature`.
+    /// Whoever verifies gets the payload apart.
+    pub fn compact_detached(self) -> CompactDetachedBuilder {
+        CompactDetachedBuilder::new()
     }
 }
