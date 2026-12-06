@@ -1,3 +1,5 @@
+mod hmac;
+
 mod ecdsa;
 
 mod sealed;
