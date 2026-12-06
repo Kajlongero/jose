@@ -1,0 +1,77 @@
+use std::collections::BTreeMap;
+
+use base64ct::Base64;
+
+use base64ct::Encoding as _;
+
+use crate::json::Member;
+
+use crate::base64url::encode;
+
+use crate::json::write_members;
+
+use crate::jwa::SigningAlgorithm;
+
+use crate::header::ProtectedHeader;
+
+use crate::header::ExtraParamErrors;
+
+use super::signing_errors::SigningErrors;
+
+/// The protected header as it is signed: the caller's, checked first, and `alg`, the one of the
+/// key. In the order of the names: the members of a JSON object have none of their own (RFC 8259
+/// §4).
+pub(crate) fn header_json(
+    alg: SigningAlgorithm,
+    header: &ProtectedHeader,
+) -> Result<String, SigningErrors> {
+    header.validate::<SigningErrors>()?;
+
+    // Standard base64, not base64url (RFC 7515 §4.1.6).
+    let x5c = header.x5c.as_ref().map(|chain| {
+        chain
+            .iter()
+            .map(|der| Base64::encode_string(der))
+            .collect::<Vec<_>>()
+    });
+
+    let x5t = header.x5t.map(|thumbprint| encode(&thumbprint));
+
+    let x5t_s256 = header.x5t_s256.map(|thumbprint| encode(&thumbprint));
+
+    let texts = [
+        ("alg", Some(alg.name())),
+        ("typ", header.typ),
+        ("cty", header.cty),
+        ("kid", header.kid.as_deref()),
+        ("jku", header.jku.as_deref()),
+        ("x5u", header.x5u.as_deref()),
+        ("x5t", x5t.as_deref()),
+        ("x5t#S256", x5t_s256.as_deref()),
+    ];
+
+    let mut members: BTreeMap<&str, Member<'_>> = texts
+        .into_iter()
+        .filter_map(|(name, value)| value.map(|value| (name, Member::Text(value))))
+        .collect();
+
+    if let Some(chain) = &x5c {
+        members.insert(
+            "x5c",
+            Member::List(chain.iter().map(String::as_str).collect()),
+        );
+    }
+
+    if !header.crit.is_empty() {
+        members.insert("crit", Member::List(header.crit.clone()));
+    }
+
+    for (name, value) in &header.extra {
+        // `validate` already refused a reserved or repeated name; a map overwrites without a word.
+        if members.insert(name, Member::Text(value)).is_some() {
+            return Err(ExtraParamErrors::Duplicate(name).into());
+        }
+    }
+
+    Ok(write_members(&members))
+}

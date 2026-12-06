@@ -17,3 +17,9 @@ mod media_type;
 mod visible_ascii;
 
 mod protected_header;
+
+pub use extra::ExtraParamErrors;
+
+pub use errors::HeaderErrors;
+
+pub(crate) use protected_header::ProtectedHeader;

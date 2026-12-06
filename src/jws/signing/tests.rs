@@ -281,7 +281,7 @@ const RSA_RFC_KEYS: &str = include_str!("../../../testdata/rsa/rfc_private_keys.
 
 /// The key of RFC 7515 A.2, the one its RS256 example signs with: 2048 bits, the least RFC 7518
 /// §3.3 and §3.5 accept.
-fn rfc_7515_a_2() -> RsaPrivateKey {
+pub(super) fn rfc_7515_a_2() -> RsaPrivateKey {
     let Value::Array(keys) = serde_json::from_str(RSA_RFC_KEYS).unwrap() else {
         panic!("not an array");
     };

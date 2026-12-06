@@ -1,0 +1,202 @@
+use std::marker::PhantomData;
+
+use crate::key::Key;
+
+use crate::base64url;
+
+use crate::jwa::Es256;
+
+use crate::jwa::Hs256;
+
+use crate::jwa::Ps256;
+
+use crate::jwa::Rs256;
+
+use crate::jws::Signer;
+
+use crate::key::Secret;
+
+use crate::jwa::Ed25519;
+
+use crate::key::Private;
+
+use crate::jws::SignerErrors;
+
+use crate::jws::SigningErrors;
+
+use crate::header::ProtectedHeader;
+
+use crate::header::ExtraParamErrors;
+
+use crate::jwa::TypedSigningAlgorithm;
+
+use crate::jws::signing::tests::rfc_7515_a_2;
+
+use super::CompactSigning;
+
+fn rfc_7515_a_1() -> Key<Secret<Hs256>> {
+    let secret = base64url::decode(
+        "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow",
+    )
+    .unwrap();
+
+    Key::from_bytes(&secret).unwrap()
+}
+
+/// A signer of `A` that gives `signature`, whatever it is asked to sign.
+struct Returns<A> {
+    signature: Result<Vec<u8>, SignerErrors>,
+
+    alg: PhantomData<A>,
+}
+
+impl<A> Returns<A> {
+    fn new(signature: Result<Vec<u8>, SignerErrors>) -> Self {
+        Self {
+            signature,
+            alg: PhantomData,
+        }
+    }
+}
+
+impl<A> Signer for Returns<A>
+where
+    A: TypedSigningAlgorithm,
+{
+    type Alg = A;
+
+    fn sign(&self, _: &[u8]) -> Result<Vec<u8>, SignerErrors> {
+        self.signature.clone()
+    }
+}
+
+fn signed_with<A>(signature: Vec<u8>) -> Result<String, SigningErrors>
+where
+    A: TypedSigningAlgorithm,
+{
+    CompactSigning::new(ProtectedHeader::default(), b"{}".to_vec())
+        .sign(&Returns::<A>::new(Ok(signature)))
+}
+
+/// The header of `token`, decoded.
+fn signed_header(token: &str) -> String {
+    let (header, _) = token.split_once('.').unwrap();
+
+    String::from_utf8(base64url::decode(header).unwrap()).unwrap()
+}
+
+/// The control example of RFC 7797: only `alg` in the header, and the payload `$.02`.
+#[test]
+fn hs256_signs_the_compact_jws_of_rfc_7797_section_4_1() {
+    let token =
+        CompactSigning::new(ProtectedHeader::default(), vec![36, 46, 48, 50]).sign(&rfc_7515_a_1());
+
+    assert_eq!(
+        token.as_deref(),
+        Ok("eyJhbGciOiJIUzI1NiJ9.JC4wMg.5mvfOroL-g7HyqJoozehmsaqmvTYGEq5jTI1gVvoEoQ")
+    );
+}
+
+/// The whole token: the header of A.2 is only `{"alg":"RS256"}`, and PKCS#1 v1.5 has no
+/// randomness in what it signs.
+#[test]
+fn rs256_signs_the_compact_jws_of_rfc_7515_appendix_a_2() {
+    let payload = base64url::decode(
+        "eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ",
+    )
+    .unwrap();
+
+    let key: Key<Private<Rs256>> = Key::from_held(rfc_7515_a_2());
+
+    let token = CompactSigning::new(ProtectedHeader::default(), payload).sign(&key);
+
+    assert_eq!(
+        token.as_deref(),
+        Ok(concat!(
+            "eyJhbGciOiJSUzI1NiJ9",
+            ".eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ",
+            ".cC4hiUPoj9Eetdgtv3hF80EGrhuB__dzERat0XF9g2VtQgr9PJbu3XOiZj5RZmh7AAuHIm4Bh-0Qc_lF5YKt_O8W2Fp5jujGbds9uJdbF9CUAr7t1dnZcAcQjbKBYNX4BAynRFdiuB--f_nZLgrnbyTyWzO75vRK5h6xBArLIARNPvkSjtQBMHlb1L07Qe7K0GarZRmB_eSN9383LcOLn6_dO--xi12jzDwusC-eOkHWEsqtFZESc6BfI7noOPqvhJ1phCnvWh6IeYI2w9QOYEUipUTI8np6LbgGY9Fs98rqVt5AXLIhWkWywlVmtVrBp0igcN_IoypGlUPQGe77Rw",
+        ))
+    );
+}
+
+/// Each name as RFC 7515 §4.1 registers it, `x5c` in standard base64 (§4.1.6) and the
+/// thumbprints in base64url (§4.1.7, §4.1.8), `crit` an array, the members in the order of their
+/// names.
+#[test]
+fn every_parameter_of_the_header_is_written_by_its_registered_name() {
+    let header = ProtectedHeader {
+        typ: Some("at+jwt"),
+        cty: Some("JWT"),
+        kid: Some("k1".to_owned()),
+        jku: Some("https://example.com/jwks".to_owned()),
+        x5u: Some("https://example.com/cert".to_owned()),
+        x5c: Some(vec![vec![0xfb, 0xff]]),
+        x5t: Some([0xfb; 20]),
+        x5t_s256: Some([0xfb; 32]),
+        crit: vec!["policy"],
+        extra: vec![
+            ("tenant", "acme".to_owned()),
+            ("policy", "strict".to_owned()),
+        ],
+    };
+
+    let token = CompactSigning::new(header, b"{}".to_vec())
+        .sign(&rfc_7515_a_1())
+        .unwrap();
+
+    assert_eq!(
+        signed_header(&token),
+        concat!(
+            r#"{"alg":"HS256","crit":["policy"],"cty":"JWT","jku":"https://example.com/jwks","#,
+            r#""kid":"k1","policy":"strict","tenant":"acme","typ":"at+jwt","x5c":["+/8="],"#,
+            r#""x5t":"-_v7-_v7-_v7-_v7-_v7-_v7-_s","#,
+            r#""x5t#S256":"-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_s","#,
+            r#""x5u":"https://example.com/cert"}"#,
+        )
+    );
+}
+
+/// Checked before the key is asked: the signer here would fail, and it is never reached.
+#[test]
+fn a_refused_header_is_never_signed() {
+    let header = ProtectedHeader {
+        extra: vec![("tenant", "a".to_owned()), ("tenant", "b".to_owned())],
+        ..ProtectedHeader::default()
+    };
+
+    let signed = CompactSigning::new(header, b"{}".to_vec())
+        .sign(&Returns::<Hs256>::new(Err(SignerErrors::Backend)));
+
+    assert_eq!(
+        signed,
+        Err(SigningErrors::ExtraParam(ExtraParamErrors::Duplicate(
+            "tenant"
+        )))
+    );
+}
+
+#[test]
+fn an_empty_payload_is_refused_before_it_is_signed() {
+    let signed = CompactSigning::new(ProtectedHeader::default(), Vec::new())
+        .sign(&Returns::<Hs256>::new(Err(SignerErrors::Backend)));
+
+    assert_eq!(signed, Err(SigningErrors::EmptyPayload));
+}
+
+/// What an open signer could give by mistake: an HMAC cut short or too long, an ECDSA signature
+/// in DER instead of R‖S (RFC 7518 §3.4), an Ed25519 one a byte short, an empty RSA one.
+#[test]
+fn a_signature_its_alg_can_not_have_is_refused() {
+    let refused = Err(SigningErrors::SignatureLength);
+
+    assert_eq!(signed_with::<Hs256>(vec![0; 31]), refused);
+
+    assert_eq!(signed_with::<Hs256>(vec![0; 33]), refused);
+
+    assert_eq!(signed_with::<Es256>(vec![0; 72]), refused);
+
+    assert_eq!(signed_with::<Ed25519>(vec![0; 63]), refused);
+
+    assert_eq!(signed_with::<Ps256>(Vec::new()), refused);
+}
