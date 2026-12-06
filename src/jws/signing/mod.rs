@@ -59,4 +59,8 @@ pub use compact_detached::CompactDetachedSigning;
 
 pub use compact_detached::CompactDetachedBuilder;
 
+pub use unencoded_detached::ForUnencodedDetached;
+
 pub use unencoded_detached::UnencodedDetachedSigning;
+
+pub use unencoded_detached::UnencodedDetachedBuilder;

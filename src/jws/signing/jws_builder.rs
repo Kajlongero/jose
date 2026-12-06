@@ -4,6 +4,8 @@ use super::compact::CompactBuilder;
 
 use super::compact_detached::CompactDetachedBuilder;
 
+use super::unencoded_detached::UnencodedDetachedBuilder;
+
 impl Jws {
     /// A JWS to sign: the serialization first, as when one is read, then the header and the
     /// payload; the key signs last, and the `alg` of the header is the one of its type.
@@ -48,5 +50,11 @@ impl JwsBuilder {
     /// Whoever verifies gets the payload apart.
     pub fn compact_detached(self) -> CompactDetachedBuilder {
         CompactDetachedBuilder::new()
+    }
+
+    /// As [`compact_detached`](Self::compact_detached), with the payload signed as it is and
+    /// `"b64": false` in the header (RFC 7797): `header..signature`.
+    pub fn unencoded_detached(self) -> UnencodedDetachedBuilder {
+        UnencodedDetachedBuilder::new()
     }
 }

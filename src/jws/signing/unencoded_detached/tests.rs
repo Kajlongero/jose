@@ -1,5 +1,7 @@
 use std::cell::RefCell;
 
+use crate::jws::Jws;
+
 use crate::base64url;
 
 use crate::jwa::Hs256;
@@ -76,5 +78,40 @@ fn b64_is_critical_next_to_the_params_of_the_caller() {
     assert_eq!(
         base64url::decode(header).unwrap(),
         br#"{"alg":"HS256","b64":false,"crit":["b64","policy"],"policy":"strict"}"#
+    );
+}
+
+/// The header made by `headers()` is the one signed, with `b64` next to it; without it, only `alg`
+/// and `b64`, and the token is the one of RFC 7797 §4.2.
+#[test]
+fn the_header_built_is_the_one_signed() {
+    let key = rfc_7515_a_1();
+
+    let with_headers = Jws::signer()
+        .unencoded_detached()
+        .headers()
+        .kid("k1")
+        .payload("$.02")
+        .sign(&key)
+        .unwrap();
+
+    let without = Jws::signer()
+        .unencoded_detached()
+        .payload("$.02")
+        .sign(&key);
+
+    let (header, _) = with_headers.split_once('.').unwrap();
+
+    assert_eq!(
+        base64url::decode(header).unwrap(),
+        br#"{"alg":"HS256","b64":false,"crit":["b64"],"kid":"k1"}"#
+    );
+
+    assert_eq!(
+        without.as_deref(),
+        Ok(concat!(
+            "eyJhbGciOiJIUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19",
+            "..A5dxf2s96_n5FLueVuW1Z_vh161FwXZC4YLPff6dmDY",
+        ))
     );
 }

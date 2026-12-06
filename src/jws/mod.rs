@@ -26,11 +26,15 @@ pub use signing::ForCompactDetached;
 
 pub use signing::UnencodedDetachedJws;
 
+pub use signing::ForUnencodedDetached;
+
 pub use signing::CompactDetachedSigning;
 
 pub use signing::CompactDetachedBuilder;
 
 pub use signing::UnencodedDetachedSigning;
+
+pub use signing::UnencodedDetachedBuilder;
 
 pub use crate::header::TokenType;
 
