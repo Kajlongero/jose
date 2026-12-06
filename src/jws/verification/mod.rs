@@ -1,3 +1,5 @@
+mod rsa;
+
 mod hmac;
 
 mod ecdsa;

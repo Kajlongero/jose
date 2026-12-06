@@ -14,6 +14,20 @@ use crate::jwa::Hs384;
 
 use crate::jwa::Hs512;
 
+use crate::jwa::Ps256;
+
+use crate::jwa::Ps384;
+
+use crate::jwa::Ps512;
+
+use crate::jwa::Rs256;
+
+use crate::jwa::Rs384;
+
+use crate::jwa::Rs512;
+
+use serde_json::Value;
+
 use crate::jwa::Ed25519;
 
 use crate::key::Public;
@@ -25,6 +39,8 @@ use elliptic_curve::FieldBytes;
 use super::verifier::Verifier;
 
 use elliptic_curve::CurveArithmetic;
+
+use crate::key::material::RsaPublicKey;
 
 use super::verifier_errors::VerifierErrors;
 
@@ -476,4 +492,205 @@ fn hmac_refuses_what_its_secret_did_not_sign() {
     );
 
     assert_eq!(key.verify(RFC_7515_A_1_INPUT, &[]), refused);
+}
+
+/// RFC 7515 A.2, RFC 7516 A.1.3 and A.2.3, RFC 7520 3.4, 5.1.1, 5.2.1 and 6.1.
+const RSA_RFC_KEYS: &str = include_str!("../../../testdata/rsa/rfc_private_keys.json");
+
+/// The public half, `n` and `e`, of the RSA key `source` prints.
+fn rsa_rfc(source: &str) -> RsaPublicKey {
+    let Value::Array(keys) = serde_json::from_str(RSA_RFC_KEYS).unwrap() else {
+        panic!("not an array");
+    };
+
+    let key = keys
+        .iter()
+        .find(|key| key.get("source").and_then(Value::as_str) == Some(source))
+        .unwrap();
+
+    let member =
+        |name: &str| base64url::decode(key.get(name).and_then(Value::as_str).unwrap()).unwrap();
+
+    RsaPublicKey::from_components(&member("n"), &member("e")).unwrap()
+}
+
+/// `input` and its signature, base64url, verified by `key`.
+fn verifies_as_printed<V>(key: &V, input: &str, signature: &str)
+where
+    V: Verifier,
+{
+    let signature = base64url::decode(signature).unwrap();
+
+    assert_eq!(key.verify(input.as_bytes(), &signature), Ok(()), "{input}");
+}
+
+const RFC_7515_A_2_INPUT: &str = "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ";
+
+const RFC_7515_A_2_SIGNATURE: &str = "cC4hiUPoj9Eetdgtv3hF80EGrhuB__dzERat0XF9g2VtQgr9PJbu3XOiZj5RZmh7AAuHIm4Bh-0Qc_lF5YKt_O8W2Fp5jujGbds9uJdbF9CUAr7t1dnZcAcQjbKBYNX4BAynRFdiuB--f_nZLgrnbyTyWzO75vRK5h6xBArLIARNPvkSjtQBMHlb1L07Qe7K0GarZRmB_eSN9383LcOLn6_dO--xi12jzDwusC-eOkHWEsqtFZESc6BfI7noOPqvhJ1phCnvWh6IeYI2w9QOYEUipUTI8np6LbgGY9Fs98rqVt5AXLIhWkWywlVmtVrBp0igcN_IoypGlUPQGe77Rw";
+
+#[test]
+fn rs256_verifies_the_jws_of_rfc_7515_appendix_a_2() {
+    let key: Key<Public<Rs256>> = Key::from_held(rsa_rfc("RFC 7515 A.2"));
+
+    verifies_as_printed(&key, RFC_7515_A_2_INPUT, RFC_7515_A_2_SIGNATURE);
+}
+
+/// The PS384 one is the only PSS signature an RFC prints: its salt as long as SHA-384, as RFC
+/// 7518 §3.5 asks.
+#[test]
+fn rs256_and_ps384_verify_the_jws_of_rfc_7520_sections_4_1_and_4_2() {
+    let payload = "SXTigJlzIGEgZGFuZ2Vyb3VzIGJ1c2luZXNzLCBGcm9kbywgZ29pbmcgb3V0IHlvdXIgZG9vci4gWW91IHN0ZXAgb250byB0aGUgcm9hZCwgYW5kIGlmIHlvdSBkb24ndCBrZWVwIHlvdXIgZmVldCwgdGhlcmXigJlzIG5vIGtub3dpbmcgd2hlcmUgeW91IG1pZ2h0IGJlIHN3ZXB0IG9mZiB0by4";
+
+    verifies_as_printed(
+        &Key::<Public<Rs256>>::from_held(rsa_rfc("RFC 7520 3.4")),
+        &format!(
+            "eyJhbGciOiJSUzI1NiIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.{payload}"
+        ),
+        "MRjdkly7_-oTPTS3AXP41iQIGKa80A0ZmTuV5MEaHoxnW2e5CZ5NlKtainoFmKZopdHM1O2U4mwzJdQx996ivp83xuglII7PNDi84wnB-BDkoBwA78185hX-Es4JIwmDLJK3lfWRa-XtL0RnltuYv746iYTh_qHRD68BNt1uSNCrUCTJDt5aAE6x8wW1Kt9eRo4QPocSadnHXFxnt8Is9UzpERV0ePPQdLuW3IS_de3xyIrDaLGdjluPxUAhb6L2aXic1U12podGU0KLUQSE_oI-ZnmKJ3F4uOZDnd6QZWJushZ41Axf_fcIe8u9ipH84ogoree7vjbU5y18kDquDg",
+    );
+
+    verifies_as_printed(
+        &Key::<Public<Ps384>>::from_held(rsa_rfc("RFC 7520 3.4")),
+        &format!(
+            "eyJhbGciOiJQUzM4NCIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.{payload}"
+        ),
+        "cu22eBqkYDKgIlTpzDXGvaFfz6WGoz7fUDcfT0kkOy42miAh2qyBzk1xEsnk2IpN6-tPid6VrklHkqsGqDqHCdP6O8TTB5dDDItllVo6_1OLPpcbUrhiUSMxbbXUvdvWXzg-UD8biiReQFlfz28zGWVsdiNAUf8ZnyPEgVFn442ZdNqiVJRmBqrYRXe8P_ijQ7p8Vdz0TTrxUeT3lm8d9shnr2lfJT8ImUjvAA2Xez2Mlp8cBE5awDzT0qI0n6uiP1aCN_2_jLAeQTlqRHtfa64QQSUmFAAjVKPbByi7xho0uTOcbH510a6GYmJUAfmWjwZ6oD4ifKo8DYM-X72Eaw",
+    );
+}
+
+/// No RFC prints these. Signed by OpenSSL 3.2.1 with the key of RFC 7515 A.2, PSS with a salt as
+/// long as the hash and MGF1 over the same one: a signer that is not ours, so a hash or a padding
+/// swapped by both sides would still be caught.
+#[test]
+fn rs384_rs512_ps256_and_ps512_verify_what_openssl_signed() {
+    verifies_as_printed(
+        &Key::<Public<Rs384>>::from_held(rsa_rfc("RFC 7515 A.2")),
+        "eyJhbGciOiJSUzM4NCJ9.eyJpc3MiOiJqb2UifQ",
+        "P1q7bTneKArFa9fvkFTGu7Ukr3rtZBiO0Z7u-SQDF-WvgbUdb7i3H8wtK6h38b7fWf80vZnQX1Ls-WZJ6gLlgpltyaDPgbIyGd5IjDEw9IdCESbUdqQzC1KM4X6aU40Es7yzRFaUPnxaq4cBnVt_ZFeE-v0UDdZX8WSGknlU6pXTqCnlFh2HFhpl7XH0hBKOaAEhwKA_20VGq3Qs0I5rZJLAHcALfpx6H11ZL3iVrZuPLh7rzp0YFjSVvWkC47ivs1UC83nVE7NpPlfxf76onllZf7UI4siMpy2XkaeJmoqS9xlQRZZQ37SvDmRensX4CY39RliLvvQMfmKaHpI5KA",
+    );
+
+    verifies_as_printed(
+        &Key::<Public<Rs512>>::from_held(rsa_rfc("RFC 7515 A.2")),
+        "eyJhbGciOiJSUzUxMiJ9.eyJpc3MiOiJqb2UifQ",
+        "Ruv700gLd6NRaP1kXhebjRM0nCyGMM5bvr2JT9mFAMjX4wX8VtmUDksYm6RfeMfk-CVpGpWbkfBbDNWdMQWSq7YRIREJVOHWgsXMzWBfIFKR9hJROQSawYe6Y9DdMIqkiTHJwG7NA_rQ0dSj46Uc8iESFFvckBI96MYtKOKSXoNxM31NkerlMo8M9V16r1ZZtD5_iuP0inP7uhHWszxgUUa8j7mJRpvWtMVI_d42UegCYxxoHB_O0By6vMykFkrH_R88NqjFATHukUswz-Us0XOFcDCs2wZyQKro6JncNmgYn2nRjGdqIW_ytGuf6OI9AqAtGiHW-ThRgUnRc1q9lA",
+    );
+
+    verifies_as_printed(
+        &Key::<Public<Ps256>>::from_held(rsa_rfc("RFC 7515 A.2")),
+        "eyJhbGciOiJQUzI1NiJ9.eyJpc3MiOiJqb2UifQ",
+        "EuRss_4EOFzklbwX29-I2o4sMs7nb_nD2slAzF10tAiZfQUzi2jsehhxqi7wqwEhPj6Gi-4gBBy6NYXHh_OFSzfF5rHVmN53QjyM2nNFhlrtmQWTgqzLg3KY1KiHsOaHREsHmkQENJqYuGTtJPushgywpxaAOvIvGXLBj3vMU4VB09JjN-dBdIJPwjMA5TatpFzHqMzB8CRXB2tevMUT7zNhH5wvQsLQ2EgDHUa8OtcFd4rcl0DvOt-C5jgxzwL1u4TQrHxh44i1hJF6EG_oq-VfAISenVc1JoJ3tdpcNbICc1w3LZWatw4nHqgg4uuQgDkfKkzRA7Szh9e2Qx1t8w",
+    );
+
+    verifies_as_printed(
+        &Key::<Public<Ps512>>::from_held(rsa_rfc("RFC 7515 A.2")),
+        "eyJhbGciOiJQUzUxMiJ9.eyJpc3MiOiJqb2UifQ",
+        "Yp_mSYBckwVFHyJlrOHqcVDS7kNKGWM7l6FWni9wvgopA_5kykWm7pkiqld5fjtQ3g_lwO_B-e-UY7qpuO-VyVSjkp3IsROgBduOekk0-9MOGWdAlqkRGEI6_e3sSaKqimKT626vfcj3XF26e8zTF0FPiOqvrd6iuGIzfDhdqcMqJe-_o4vBXUIbhVGBAMiozjtBCvEIkQy2kRLU7YpuA530MmGDROJBlXuvBvmMMnkD5G7JcZureV70n9TiwJj394No2Ie0nK1X8c_Wma25HH3K3GK9GA3ocUNyNjGY4psE4CxhRHdCxS1fc0qHoemJNYcQzhf9pStYAaXI6rpeEg",
+    );
+}
+
+/// RFC 7515 A.2, changed: the input, a bit of the signature, and the key, the one of RFC 7520 3.4.
+#[test]
+fn rsa_refuses_what_its_key_did_not_sign() {
+    let key: Key<Public<Rs256>> = Key::from_held(rsa_rfc("RFC 7515 A.2"));
+
+    let other: Key<Public<Rs256>> = Key::from_held(rsa_rfc("RFC 7520 3.4"));
+
+    let signature = base64url::decode(RFC_7515_A_2_SIGNATURE).unwrap();
+
+    let mut changed = signature.clone();
+
+    changed[255] ^= 1;
+
+    let refused = Err(VerifierErrors::InvalidSignature);
+
+    assert_eq!(key.verify(b"eyJhbGciOiJSUzI1NiJ9.", &signature), refused);
+
+    assert_eq!(key.verify(RFC_7515_A_2_INPUT.as_bytes(), &changed), refused);
+
+    assert_eq!(
+        other.verify(RFC_7515_A_2_INPUT.as_bytes(), &signature),
+        refused
+    );
+}
+
+/// `a + b`, both big endian and as long, the carry out of the top byte kept as one more.
+fn plus(a: &[u8], b: &[u8]) -> Vec<u8> {
+    let mut carry = 0;
+
+    let mut sum: Vec<u8> = a
+        .iter()
+        .rev()
+        .zip(b.iter().rev())
+        .map(|(a, b)| {
+            let digit = u16::from(*a) + u16::from(*b) + carry;
+
+            carry = digit >> 8;
+
+            digit.to_be_bytes()[1]
+        })
+        .collect();
+
+    if carry > 0 {
+        sum.push(1);
+    }
+
+    sum.reverse();
+
+    sum
+}
+
+/// A signature exactly as long as `n` (RFC 8017 §8.2.2, step 1) and an integer below it (§5.2.2,
+/// step 1). Signed by OpenSSL with the key of RFC 7515 A.2, found for its zero at the start: that
+/// zero dropped, a zero added, and `n` added are each the same integer modulo `n`, so a lenient
+/// verifier would take each as one more form of the same signature.
+#[test]
+fn rsa_refuses_a_signature_not_as_long_as_n_or_not_below_it() {
+    let public = rsa_rfc("RFC 7515 A.2");
+
+    let n = public.n();
+
+    let key: Key<Public<Rs256>> = Key::from_held(public);
+
+    let input = b"eyJhbGciOiJSUzI1NiJ9.eyJqdGkiOiI3NyJ9";
+
+    let signature = base64url::decode(
+        "ALOaPXiwBbmEo2JORYmMsLQqzommLtnefKolTMDdsi3McAob2f9KguTMTy2YhW5cGFmuDud5USVdSqxKM5RyKAg-DPKGB57CpwPxxHFdN010Igk4zN-4HLMlU9RvKxSl1D0w4LkHaXK6XFDQeKLX3rZMF3y3iqMmnWcqdVKvfpBfeEKVz8ogv-eewgythDD79unhrJ666DOwIgBqU-P9lYf9P21rsU2N-X_QK-GbSP_qQiz79qjg3MC5CqhBGMGwDshYUoGEAa2wk6M0XC6EFHMnF8R1btkilg7EqlcS6-11mc6dlyspoX8Y_69Q6IHsEwenGIBuJvgWv33qx-WhyA",
+    )
+    .unwrap();
+
+    assert_eq!(key.verify(input, &signature), Ok(()));
+
+    assert_eq!(signature[0], 0);
+
+    let plus_n = plus(&signature, &n);
+
+    assert_eq!(plus_n.len(), signature.len());
+
+    let refused = Err(VerifierErrors::InvalidSignature);
+
+    assert_eq!(key.verify(input, &signature[1..]), refused);
+
+    assert_eq!(
+        key.verify(input, &[&[0], signature.as_slice()].concat()),
+        refused
+    );
+
+    assert_eq!(key.verify(input, &plus_n), refused);
+}
+
+/// RFC 7518 §3.5: the salt is as long as the hash. Signed by OpenSSL with the key of RFC 7515 A.2
+/// and no salt, valid PSS otherwise: a verifier that looks for the salt would take it.
+#[test]
+fn ps256_refuses_a_salt_not_as_long_as_its_hash() {
+    let key: Key<Public<Ps256>> = Key::from_held(rsa_rfc("RFC 7515 A.2"));
+
+    let signature = base64url::decode(
+        "nkiV_OxhNq38otV9gpuXZJmlIxjYSHAAcQLHLN6uq-uPBuxQUfmFl3jAfle8Dn_7YMTm4_06njlXKid--3Vu4sFMyYwYqMkv8QL1QxvK415IkTkoWxkAcxUvlkRi5I_Nn0b8rDWvskQXHLSFd8WUHQoRcRTuyK9bEZHUcqYFlX24_H1BvZmYpJaED1CSZFJ4rpYHRueDmUKj8H28OniGMjBLORDZwWS4Fat64fSNCvzTqg409yRgDdRrJN2cfSVrwSZh566YJkmJnMI8ulGUn26LqprIlBeudvTa9qquG6RQ_fBI25lgwqHC7Lnh1P4RrrSsZUYDJ_nDIFVOra09DQ",
+    )
+    .unwrap();
+
+    assert_eq!(
+        key.verify(b"eyJhbGciOiJQUzI1NiJ9.eyJpc3MiOiJqb2UifQ", &signature),
+        Err(VerifierErrors::InvalidSignature)
+    );
 }

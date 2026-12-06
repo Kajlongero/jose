@@ -49,7 +49,7 @@ impl RsaPrivateKey {
                 .map_err(|_| RsaKeyErrors::KeyMismatch)
         };
 
-        let backend = public.backend();
+        let backend = public.public_key();
 
         let key = PrivateKey::from_components(
             backend.n().as_ref().clone(),

@@ -34,7 +34,8 @@ impl RsaPublicKey {
         Self(key)
     }
 
-    pub(super) fn backend(&self) -> &PublicKey {
+    /// The key of the backend, for whoever verifies with it: this type only keeps it valid.
+    pub(crate) fn public_key(&self) -> &PublicKey {
         &self.0
     }
 
