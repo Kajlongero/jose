@@ -54,10 +54,12 @@ version = "0.14.3"
 default-features = false
 
 # The backend of RSA keys. RUSTSEC-2023-0071 (Marvin) lists 0.10.0 as patched: constant-time
-# arithmetic through crypto-bigint, and its private keys wiped on drop.
+# arithmetic through crypto-bigint, and its private keys wiped on drop. `pkcs1v15` for RS256,
+# RS384 and RS512; PSS needs no feature.
 [dependencies.rsa]
 version = "0.10.0"
 default-features = false
+features = ["pkcs1v15"]
 
 # To compare in constant time the dp, dq and qi of a JWK with the ones the backend computes.
 # Already in the tree through elliptic-curve and rsa.
@@ -67,12 +69,12 @@ default-features = false
 features = ["alloc", "zeroize"]
 
 # SHA-256 for JWK thumbprints (RFC 7638), and the hashes of HS256, HS384 and HS512, whose state
-# comes from the key and is wiped on drop. Already in the tree through ed25519-dalek, p256, p384,
-# p521 and rsa.
+# comes from the key and is wiped on drop. `oid` for the DigestInfo of RS256, RS384 and RS512
+# (RFC 8017 §9.2). Already in the tree through ed25519-dalek, p256, p384, p521 and rsa.
 [dependencies.sha2]
 version = "0.11.1"
 default-features = false
-features = ["zeroize"]
+features = ["zeroize", "oid"]
 
 # HS256, HS384 and HS512 (RFC 7518 §3.2), over the same digest 0.11 as sha2. `zeroize` reaches the
 # buffers through digest; the states keyed by the secret are the ones of sha2.

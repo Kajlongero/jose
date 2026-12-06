@@ -137,6 +137,11 @@ impl RsaPrivateKey {
             .map(|qinv| Self::minimal(&Zeroizing::new(qinv.retrieve())))
     }
 
+    /// The key of the backend, for whoever signs with it: this type only keeps it valid.
+    pub(crate) fn private_key(&self) -> &PrivateKey {
+        &self.0
+    }
+
     /// A secret integer as a Base64urlUInt (RFC 7518 §2): big endian, in the fewest octets, zero as
     /// one octet. Not `to_be_bytes_trimmed_vartime`, which drops its full copy unwiped.
     fn minimal(value: &BoxedUint) -> Zeroizing<Vec<u8>> {

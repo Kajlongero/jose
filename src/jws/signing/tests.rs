@@ -1,6 +1,20 @@
+use rsa::Pss;
+
+use sha2::Sha256;
+
+use sha2::Sha384;
+
+use sha2::Sha512;
+
 use crate::key::Key;
 
 use crate::base64url;
+
+use rsa::Pkcs1v15Sign;
+
+use sha2::Digest as _;
+
+use serde_json::Value;
 
 use crate::jwa::Es256;
 
@@ -14,6 +28,18 @@ use crate::jwa::Hs384;
 
 use crate::jwa::Hs512;
 
+use crate::jwa::Ps256;
+
+use crate::jwa::Ps384;
+
+use crate::jwa::Ps512;
+
+use crate::jwa::Rs256;
+
+use crate::jwa::Rs384;
+
+use crate::jwa::Rs512;
+
 use crate::key::Secret;
 
 use crate::jwa::Ed25519;
@@ -24,9 +50,15 @@ use super::signer::Signer;
 
 use elliptic_curve::SecretKey;
 
+use rsa::traits::SignatureScheme;
+
+use crate::key::material::RsaPrivateKey;
+
 use crate::key::material::Ed25519PrivateKey;
 
 use crate::key::material::EcCurvePrivateKey;
+
+use crate::key::material::RsaPrivateComponents;
 
 fn unhex(text: &str) -> Vec<u8> {
     (0..text.len() / 2)
@@ -241,5 +273,136 @@ fn hs256_hs384_and_hs512_sign_as_rfc_4231_says() {
         &Key::<Secret<Hs512>>::from_bytes(&secret).unwrap(),
         "80b24263c7c1a3ebb71493c1dd7be8b49b46d1f41b4aeec1121b013783f8f3526b56d037e05f2598bd0fd2215d6a1e5295e64f73f63f0aec8b915a985d786598",
         "e37b6a775dc87dbaa4dfa9f96e5e3ffddebd71f8867289865df5a32d20cdc944b6022cac3c4982b10d5eeb55c3e4de15134676fb6de0446065c97440fa8c6a58",
+    );
+}
+
+/// RFC 7515 A.2, RFC 7516 A.1.3 and A.2.3, RFC 7520 3.4, 5.1.1, 5.2.1 and 6.1.
+const RSA_RFC_KEYS: &str = include_str!("../../../testdata/rsa/rfc_private_keys.json");
+
+/// The key of RFC 7515 A.2, the one its RS256 example signs with: 2048 bits, the least RFC 7518
+/// §3.3 and §3.5 accept.
+fn rfc_7515_a_2() -> RsaPrivateKey {
+    let Value::Array(keys) = serde_json::from_str(RSA_RFC_KEYS).unwrap() else {
+        panic!("not an array");
+    };
+
+    let key = keys
+        .iter()
+        .find(|key| key.get("source").and_then(Value::as_str) == Some("RFC 7515 A.2"))
+        .unwrap();
+
+    let member = |name: &str| base64url::decode(key.get(name).and_then(Value::as_str).unwrap());
+
+    let [n, e, d, p, q, dp, dq, qi] =
+        ["n", "e", "d", "p", "q", "dp", "dq", "qi"].map(|name| member(name).unwrap());
+
+    RsaPrivateKey::from_components(RsaPrivateComponents {
+        n: &n,
+        e: &e,
+        d: &d,
+        p: &p,
+        q: &q,
+        dp: &dp,
+        dq: &dq,
+        qi: &qi,
+    })
+    .unwrap()
+}
+
+/// Whether the public key of RFC 7515 A.2 takes `signature` over `hashed`, padded by `padding`.
+fn rfc_7515_a_2_verifies<S>(padding: S, hashed: &[u8], signature: &[u8]) -> bool
+where
+    S: SignatureScheme,
+{
+    rfc_7515_a_2()
+        .private_key()
+        .to_public_key()
+        .verify(padding, hashed, signature)
+        .is_ok()
+}
+
+#[test]
+fn rs256_signs_the_jws_of_rfc_7515_appendix_a_2() {
+    let signature = base64url::decode(
+        "cC4hiUPoj9Eetdgtv3hF80EGrhuB__dzERat0XF9g2VtQgr9PJbu3XOiZj5RZmh7AAuHIm4Bh-0Qc_lF5YKt_O8W2Fp5jujGbds9uJdbF9CUAr7t1dnZcAcQjbKBYNX4BAynRFdiuB--f_nZLgrnbyTyWzO75vRK5h6xBArLIARNPvkSjtQBMHlb1L07Qe7K0GarZRmB_eSN9383LcOLn6_dO--xi12jzDwusC-eOkHWEsqtFZESc6BfI7noOPqvhJ1phCnvWh6IeYI2w9QOYEUipUTI8np6LbgGY9Fs98rqVt5AXLIhWkWywlVmtVrBp0igcN_IoypGlUPQGe77Rw",
+    )
+    .unwrap();
+
+    let key: Key<Private<Rs256>> = Key::from_held(rfc_7515_a_2());
+
+    assert_eq!(
+        key.sign(b"eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ"),
+        Ok(signature)
+    );
+}
+
+/// No RFC prints an RS384 or RS512 signature. The DigestInfo the backend checks carries the OID
+/// of the hash (RFC 8017 §9.2), so a signature it takes for the hash the alg names (RFC 7518
+/// §3.3) was made with that hash and no other.
+#[test]
+fn rs384_and_rs512_sign_with_the_hash_their_alg_names() {
+    let input = b"eyJhbGciOiJSUzM4NCJ9.eyJpc3MiOiJqb2UifQ";
+
+    let rs384 = Key::<Private<Rs384>>::from_held(rfc_7515_a_2())
+        .sign(input)
+        .unwrap();
+
+    let rs512 = Key::<Private<Rs512>>::from_held(rfc_7515_a_2())
+        .sign(input)
+        .unwrap();
+
+    assert!(rfc_7515_a_2_verifies(
+        Pkcs1v15Sign::new::<Sha384>(),
+        &Sha384::digest(input),
+        &rs384
+    ));
+
+    assert!(rfc_7515_a_2_verifies(
+        Pkcs1v15Sign::new::<Sha512>(),
+        &Sha512::digest(input),
+        &rs512
+    ));
+}
+
+/// Two signatures of `input` by `key`, each taken by `verifies`, and different: PSS draws a new
+/// salt each time (RFC 8017 §9.1.1), so none can be matched against a printed one.
+fn signs_as_pss<S, V>(key: &S, input: &[u8], verifies: V)
+where
+    S: Signer,
+    V: Fn(&[u8]) -> bool,
+{
+    let first = key.sign(input).unwrap();
+
+    let second = key.sign(input).unwrap();
+
+    assert_ne!(first, second);
+
+    assert!(verifies(&first));
+
+    assert!(verifies(&second));
+}
+
+/// `Pss::new` verifies with MGF1 over the same hash and a salt exactly as long as its output,
+/// what RFC 7518 §3.5 asks of PS256, PS384 and PS512.
+#[test]
+fn ps256_ps384_and_ps512_sign_with_their_hash_and_a_new_salt_as_long() {
+    let input = b"eyJhbGciOiJQUzI1NiJ9.eyJpc3MiOiJqb2UifQ";
+
+    signs_as_pss(
+        &Key::<Private<Ps256>>::from_held(rfc_7515_a_2()),
+        input,
+        |signature| rfc_7515_a_2_verifies(Pss::<Sha256>::new(), &Sha256::digest(input), signature),
+    );
+
+    signs_as_pss(
+        &Key::<Private<Ps384>>::from_held(rfc_7515_a_2()),
+        input,
+        |signature| rfc_7515_a_2_verifies(Pss::<Sha384>::new(), &Sha384::digest(input), signature),
+    );
+
+    signs_as_pss(
+        &Key::<Private<Ps512>>::from_held(rfc_7515_a_2()),
+        input,
+        |signature| rfc_7515_a_2_verifies(Pss::<Sha512>::new(), &Sha512::digest(input), signature),
     );
 }
