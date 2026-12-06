@@ -1,0 +1,44 @@
+use crate::jws::Jws;
+
+use super::compact::CompactBuilder;
+
+impl Jws {
+    /// A JWS to sign: the serialization first, as when one is read, then the header and the
+    /// payload; the key signs last, and the `alg` of the header is the one of its type.
+    ///
+    /// ```
+    /// use kauthnz_jose::key::Key;
+    ///
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jwa::Hs256;
+    ///
+    /// use kauthnz_jose::key::Secret;
+    ///
+    /// let key = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32])?;
+    ///
+    /// let token = Jws::signer()
+    ///     .compact()
+    ///     .headers()
+    ///     .kid("2026-12")
+    ///     .payload(r#"{"iss":"https://issuer.example"}"#)
+    ///     .sign(&key)?;
+    ///
+    /// // {"alg":"HS256","kid":"2026-12"}
+    /// assert!(token.starts_with("eyJhbGciOiJIUzI1NiIsImtpZCI6IjIwMjYtMTIifQ."));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn signer() -> JwsBuilder {
+        JwsBuilder(())
+    }
+}
+
+/// A JWS being made, before its serialization is chosen.
+pub struct JwsBuilder(());
+
+impl JwsBuilder {
+    /// JWS Compact Serialization (RFC 7515 §7.1): `header.payload.signature`.
+    pub fn compact(self) -> CompactBuilder {
+        CompactBuilder::new()
+    }
+}

@@ -12,6 +12,8 @@ mod compact;
 
 mod header_json;
 
+mod jws_builder;
+
 mod signer_errors;
 
 mod signature_len;
@@ -23,7 +25,13 @@ mod tests;
 
 pub use signer::Signer;
 
+pub use compact::ForCompact;
+
 pub use compact::CompactSigning;
+
+pub use compact::CompactBuilder;
+
+pub use jws_builder::JwsBuilder;
 
 pub use signer_errors::SignerErrors;
 

@@ -2,6 +2,8 @@ use std::marker::PhantomData;
 
 use crate::key::Key;
 
+use crate::jws::Jws;
+
 use crate::base64url;
 
 use crate::jwa::Es256;
@@ -199,4 +201,28 @@ fn a_signature_its_alg_can_not_have_is_refused() {
     assert_eq!(signed_with::<Ed25519>(vec![0; 63]), refused);
 
     assert_eq!(signed_with::<Ps256>(Vec::new()), refused);
+}
+
+/// The header made by `headers()` is the one signed; without it, only `alg`.
+#[test]
+fn the_header_built_is_the_one_signed() {
+    let key = rfc_7515_a_1();
+
+    let with_headers = Jws::signer()
+        .compact()
+        .headers()
+        .kid("k1")
+        .critical_param("policy", "strict")
+        .payload("{}")
+        .sign(&key)
+        .unwrap();
+
+    let without = Jws::signer().compact().payload("{}").sign(&key).unwrap();
+
+    assert_eq!(
+        signed_header(&with_headers),
+        r#"{"alg":"HS256","crit":["policy"],"kid":"k1","policy":"strict"}"#
+    );
+
+    assert_eq!(signed_header(&without), r#"{"alg":"HS256"}"#);
 }

@@ -8,7 +8,9 @@ use crate::header::protected_header::ProtectedHeader;
 
 use crate::header::media_type::is_media_type;
 
-struct HeaderBuilder<D>
+/// The protected header being made: every parameter but `alg`, which comes from the key. `D` is
+/// what comes after it.
+pub struct HeaderBuilder<D>
 where
     D: HeaderTarget,
 {
@@ -111,6 +113,34 @@ where
 {
     /// `T::TYP` must be a media type, or the crate that calls this does not build. `cargo
     /// check` does not catch it; `cargo build` and `cargo test` do.
+    ///
+    /// ```
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jws::TokenType;
+    ///
+    /// struct AccessToken;
+    ///
+    /// impl TokenType for AccessToken {
+    ///     const TYP: &'static str = "at+jwt";
+    /// }
+    ///
+    /// let _ = Jws::signer().compact().headers().typ::<AccessToken>();
+    /// ```
+    ///
+    /// ```compile_fail,E0080
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jws::TokenType;
+    ///
+    /// struct Bad;
+    ///
+    /// impl TokenType for Bad {
+    ///     const TYP: &'static str = "at jwt";
+    /// }
+    ///
+    /// let _ = Jws::signer().compact().headers().typ::<Bad>();
+    /// ```
     pub fn typ<T>(mut self) -> HeaderBuilder<D>
     where
         T: TokenType,
@@ -123,6 +153,20 @@ where
     }
 
     /// Same check as [`typ`](Self::typ), on `C::CTY`.
+    ///
+    /// ```compile_fail,E0080
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jws::ContentType;
+    ///
+    /// struct Bad;
+    ///
+    /// impl ContentType for Bad {
+    ///     const CTY: &'static str = "";
+    /// }
+    ///
+    /// let _ = Jws::signer().compact().headers().cty::<Bad>();
+    /// ```
     pub fn cty<C>(mut self) -> HeaderBuilder<D>
     where
         C: ContentType,
