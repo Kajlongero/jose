@@ -1,8 +1,8 @@
 use crate::jws::Signer;
 
-use crate::jws::Verifier;
-
 use super::support::Rng;
+
+use crate::jws::Verifier;
 
 use super::support::Mode;
 
