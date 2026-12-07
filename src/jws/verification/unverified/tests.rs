@@ -183,7 +183,7 @@ fn a_header_that_is_not_a_json_object_or_repeats_a_name_is_refused() {
             HeaderDecodingErrors::DuplicateParams.into(),
         ),
         (
-            r#"{"alg":"HS256","alg":"none"}"#,
+            r#"{"alg":"HS256","\u0061lg":"none"}"#,
             HeaderDecodingErrors::DuplicateParams.into(),
         ),
     ]);
