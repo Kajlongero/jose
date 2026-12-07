@@ -6,6 +6,9 @@ mod constants;
 
 mod verification;
 
+#[cfg(test)]
+mod security_tests;
+
 pub use entry::Jws;
 
 pub use signing::Signer;
