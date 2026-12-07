@@ -102,6 +102,23 @@ pub(super) fn rs256() -> Key<Private<Rs256>> {
     )
 }
 
+/// A compact JWS of `header` exactly as given, malformed or not even UTF-8 if so, signed by `key`
+/// whatever `alg` it says: what an attacker sends.
+pub(super) fn forge<S>(header: &[u8], payload: &[u8], key: &S) -> String
+where
+    S: Signer,
+{
+    let input = format!(
+        "{}.{}",
+        base64url::encode(header),
+        base64url::encode(payload)
+    );
+
+    let signature = key.sign(input.as_bytes()).unwrap();
+
+    format!("{input}.{}", base64url::encode(&signature))
+}
+
 /// The three compact modes: how each signs [`PAYLOAD`] and verifies it.
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Mode {
