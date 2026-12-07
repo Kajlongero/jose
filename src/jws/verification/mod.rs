@@ -8,6 +8,9 @@ mod ecdsa;
 
 mod sealed;
 
+#[cfg(feature = "ml-dsa")]
+mod ml_dsa;
+
 mod compact;
 
 mod ed25519;
@@ -34,6 +37,10 @@ mod verification_errors;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[cfg(feature = "ml-dsa")]
+mod ml_dsa_tests;
 
 pub use mode::ModeErrors;
 

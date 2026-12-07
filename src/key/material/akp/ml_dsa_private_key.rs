@@ -8,6 +8,8 @@ use ml_dsa::VerifyingKey;
 
 use super::errors::MlDsaErrors;
 
+use ml_dsa::ExpandedSigningKey;
+
 use ml_dsa::EncodedVerifyingKey;
 
 use super::super::duplicate::Duplicate;
@@ -49,6 +51,12 @@ where
     /// are one.
     pub(crate) fn from_seed(seed: &[u8; 32]) -> Self {
         Self(SigningKey::from_seed(<&Seed>::from(seed)))
+    }
+
+    /// The expanded key, for whoever signs with it: the backend signs hedged only through it, and
+    /// reaches it only by a door it leaves out of its docs.
+    pub(crate) fn expanded_key(&self) -> &ExpandedSigningKey<P> {
+        self.0.expanded_key()
     }
 
     /// The one the backend derives with the expanded key and keeps.

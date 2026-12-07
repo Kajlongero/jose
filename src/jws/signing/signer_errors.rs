@@ -3,8 +3,8 @@ use std::fmt;
 /// Why a signer gave no signature.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SignerErrors {
-    /// The operating system gave no randomness, which RSA needs to blind its private operation
-    /// and PSS for its salt.
+    /// The operating system gave no randomness, which RSA needs to blind its private operation,
+    /// PSS for its salt and ML-DSA to hedge its signatures.
     Rng,
 
     /// The cryptographic library refused to sign. It says no more, on purpose: why it failed

@@ -8,6 +8,9 @@ mod ecdsa;
 
 mod signer;
 
+#[cfg(feature = "ml-dsa")]
+mod ml_dsa;
+
 mod ed25519;
 
 mod compact;
@@ -15,6 +18,9 @@ mod compact;
 mod header_json;
 
 mod jws_builder;
+
+#[cfg(feature = "ml-dsa")]
+mod watched_rng;
 
 mod signed_parts;
 
@@ -32,6 +38,10 @@ mod unencoded_detached;
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[cfg(feature = "ml-dsa")]
+mod ml_dsa_tests;
 
 pub use signer::Signer;
 

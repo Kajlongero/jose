@@ -32,4 +32,9 @@ where
     pub(crate) fn to_bytes(&self) -> EncodedVerifyingKey<P> {
         self.0.encode()
     }
+
+    /// The key of the backend, for whoever verifies with it: this type only keeps it of its set.
+    pub(crate) fn verifying_key(&self) -> &VerifyingKey<P> {
+        &self.0
+    }
 }
