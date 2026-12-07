@@ -117,6 +117,71 @@ fn without_metadata_a_key_has_every_algorithm_that_takes_it() {
     );
 }
 
+/// RFC 9964 §5: each ML-DSA gives its public keys one length. An AKP key takes the algorithms of
+/// the length of its `pub` and its `alg` chooses among them: one of another length is refused,
+/// and so is a length no algorithm has.
+#[cfg(feature = "ml-dsa")]
+#[test]
+fn an_akp_key_takes_the_algorithms_whose_public_keys_have_its_length() {
+    for (len, alg, name) in [
+        (1312, Sig::MlDsa44, "ML-DSA-44"),
+        (1952, Sig::MlDsa65, "ML-DSA-65"),
+        (2592, Sig::MlDsa87, "ML-DSA-87"),
+    ] {
+        let declared = || Given {
+            alg: Some(name),
+            ..Given::default()
+        };
+
+        assert_eq!(
+            public(KeyShape::Akp { len }, declared()),
+            Ok(vec![sig(alg)]),
+            "{name}"
+        );
+
+        assert_eq!(
+            private(KeyShape::Akp { len }, declared()),
+            Ok(vec![sig(alg)]),
+            "{name}"
+        );
+    }
+
+    let another = Given {
+        alg: Some("ML-DSA-65"),
+        ..Given::default()
+    };
+
+    assert_eq!(
+        public(KeyShape::Akp { len: 1312 }, another),
+        Err(FitErrors::AlgAndKey)
+    );
+
+    let no_alg_has_it = Given {
+        alg: Some("ML-DSA-44"),
+        ..Given::default()
+    };
+
+    assert_eq!(
+        public(KeyShape::Akp { len: 1313 }, no_alg_has_it),
+        Err(FitErrors::NoAlgorithm)
+    );
+}
+
+/// RFC 9964 §3: an AKP key declares its `alg`, even when its length leaves one algorithm.
+#[cfg(feature = "ml-dsa")]
+#[test]
+fn an_akp_key_without_alg_is_refused() {
+    assert_eq!(
+        public(KeyShape::Akp { len: 1312 }, Given::default()),
+        Err(FitErrors::MissingAlg)
+    );
+
+    assert_eq!(
+        private(KeyShape::Akp { len: 1312 }, Given::default()),
+        Err(FitErrors::MissingAlg)
+    );
+}
+
 #[test]
 fn a_symmetric_algorithm_never_takes_a_public_key() {
     assert_eq!(

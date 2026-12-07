@@ -36,7 +36,11 @@ impl AnySecretKey {
                 Ok(Self::Oct(read_secret(&k)?))
             }
 
+            #[cfg(not(feature = "ml-dsa"))]
             KeyType::Akp => Err(ClassificationErrors::UnsupportedKty),
+
+            #[cfg(feature = "ml-dsa")]
+            KeyType::Akp => Err(ClassificationErrors::AsymmetricKty),
 
             KeyType::Ec | KeyType::Okp | KeyType::Rsa => Err(ClassificationErrors::AsymmetricKty),
         }

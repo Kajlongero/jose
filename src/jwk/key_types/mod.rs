@@ -6,6 +6,9 @@ mod okp;
 
 mod rsa;
 
+#[cfg(feature = "ml-dsa")]
+mod akp;
+
 mod public_members;
 
 mod classification;
@@ -21,6 +24,9 @@ pub use oct::OctErrors;
 pub use okp::OkpErrors;
 
 pub use rsa::RsaErrors;
+
+#[cfg(feature = "ml-dsa")]
+pub use akp::AkpErrors;
 
 pub(crate) use ec::EcPublicKey;
 

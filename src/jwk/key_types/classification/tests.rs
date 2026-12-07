@@ -170,6 +170,7 @@ fn a_kty_that_is_not_registered_is_unknown() {
     }
 }
 
+#[cfg(not(feature = "ml-dsa"))]
 #[test]
 fn a_registered_kty_this_library_does_not_read_is_unsupported() {
     assert_eq!(
@@ -447,6 +448,91 @@ mod rsa {
         assert_eq!(
             refused_private(with(rsa_private(), "x", json!("AQAB"))),
             ClassificationErrors::ForeignMember("x")
+        );
+    }
+}
+
+#[cfg(feature = "ml-dsa")]
+mod akp {
+    use serde_json::Value;
+
+    use serde_json::json;
+
+    use super::*;
+
+    /// Any base64url: what its length is for is decided by fit, not here.
+    fn akp_public() -> Value {
+        json!({ "kty": "AKP", "alg": "ML-DSA-44", "pub": "AAAA" })
+    }
+
+    fn akp_private() -> Value {
+        with(akp_public(), "priv", json!("AAAA"))
+    }
+
+    #[test]
+    fn an_akp_key_is_read_as_one() {
+        let (Ok(private), Ok(public)) = (private(akp_private()), public(akp_public())) else {
+            panic!("not classified");
+        };
+
+        assert!(matches!(public, AnyPublicKey::Akp(_)));
+
+        assert!(matches!(private, AnyPrivateKey::Akp(_)));
+
+        assert_eq!(private.public(), public);
+    }
+
+    /// Its `alg` is metadata: whether it is there is judged by fit, with the key.
+    #[test]
+    fn an_akp_key_is_classified_without_its_alg() {
+        assert!(matches!(
+            public(without(akp_public(), "alg")),
+            Ok(AnyPublicKey::Akp(_))
+        ));
+
+        assert!(matches!(
+            private(without(akp_private(), "alg")),
+            Ok(AnyPrivateKey::Akp(_))
+        ));
+    }
+
+    #[test]
+    fn an_akp_key_has_pub_and_a_private_one_priv() {
+        assert_eq!(
+            refused_public(without(akp_public(), "pub")),
+            ClassificationErrors::MissingMember("pub")
+        );
+
+        assert_eq!(
+            refused_private(akp_public()),
+            ClassificationErrors::MissingMember("priv")
+        );
+    }
+
+    #[test]
+    fn a_member_of_another_family_refuses_an_akp_key() {
+        for name in ["crv", "x", "y", "n", "e"] {
+            assert_eq!(
+                refused_public(with(akp_public(), name, json!("AQAB"))),
+                ClassificationErrors::ForeignMember(name),
+                "{name}"
+            );
+        }
+
+        for name in ["d", "k"] {
+            assert_eq!(
+                refused_private(with(akp_private(), name, json!("AQAB"))),
+                ClassificationErrors::ForeignMember(name),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_akp_key_read_as_secret_is_refused() {
+        assert_eq!(
+            refused_secret(akp_private()),
+            ClassificationErrors::AsymmetricKty
         );
     }
 }

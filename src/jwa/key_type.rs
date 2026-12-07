@@ -34,6 +34,12 @@ impl KeyType {
             Self::Rsa => "RSA",
         }
     }
+
+    /// Whether a JWK of this type must declare its `alg`, and writes it among the members of its
+    /// key: AKP, whose members don't say their algorithm (RFC 9964 §3, §6).
+    pub const fn requires_alg(self) -> bool {
+        matches!(self, Self::Akp)
+    }
 }
 
 #[cfg(test)]

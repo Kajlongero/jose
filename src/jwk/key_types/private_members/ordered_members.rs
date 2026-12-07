@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use super::super::public_members::PublicMembers;
 
 /// The members a private or secret key is written with: `kty`, the public ones of its family and
-/// the private ones, never `kid`, `alg` or `use`. Every value is wiped on drop, the public ones
+/// the private ones, never `kid` or `use`, and `alg` only as in `PublicMembers`. Every value is wiped on drop, the public ones
 /// too, as in `KeyMembers`. In the order of the names, as `PublicMembers`.
 ///
 /// Without `Debug` on purpose: it holds a secret. Not `Clone` either.

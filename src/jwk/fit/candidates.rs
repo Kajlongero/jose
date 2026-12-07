@@ -52,14 +52,19 @@ impl Candidates {
         Self::of::<Secret>(key.shape(), metadata)
     }
 
-    /// What the key allows first: every algorithm that takes its `kty` and curve, that has a
-    /// place in its mode and, for a secret, that its size reaches. Then `alg`, `use` and
-    /// `key_ops` narrow it, each with its own error. Only for a mode read unbound: bound, the
+    /// A key whose type requires `alg` and declares none is refused first. Then what the key
+    /// allows: every algorithm that takes its `kty` and curve, that has a place in its mode, for
+    /// a secret that its size reaches and for an AKP key that gives its public keys that length.
+    /// Then `alg`, `use` and `key_ops` narrow it, each with its own error. Only for a mode read unbound: bound, the
     /// algorithm is its type and there is nothing left to narrow.
     pub(super) fn of<M>(shape: KeyShape, metadata: &KeyMetadata) -> Result<Self, FitErrors>
     where
         M: KeyMode + ModeOperations,
     {
+        if shape.kty().requires_alg() && metadata.alg().is_none() {
+            return Err(FitErrors::MissingAlg);
+        }
+
         let (kty, crv) = (shape.kty(), shape.crv());
 
         let mut algs: Vec<KeyAlg> = Algorithm::all()
@@ -70,6 +75,11 @@ impl Candidates {
                 shape
                     .secret_len()
                     .is_none_or(|len| Self::secret_fits(*alg, len))
+            })
+            .filter(|alg| {
+                shape
+                    .public_len()
+                    .is_none_or(|len| Self::public_fits(*alg, len))
             })
             .collect();
 
@@ -112,6 +122,16 @@ impl Candidates {
             Algorithm::Signing(alg) => alg.min_secret_len().is_some_and(|min| len >= min),
 
             // No JWE yet: the sizes A*KW, A*GCMKW, dir and PBES2 take are written with it.
+            Algorithm::KeyManagement(_) => false,
+        }
+    }
+
+    /// Whether a public key of `len` bytes is of the length `alg` gives its public keys (RFC 9964
+    /// §5 for ML-DSA).
+    fn public_fits(alg: KeyAlg, len: usize) -> bool {
+        match alg.algorithm() {
+            Algorithm::Signing(alg) => alg.public_key_len() == Some(len),
+
             Algorithm::KeyManagement(_) => false,
         }
     }

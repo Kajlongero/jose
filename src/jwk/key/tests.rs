@@ -32,6 +32,8 @@ use crate::jwk::raw::RawJwkErrors;
 
 use crate::jwk::members::KidErrors;
 
+use crate::jwk::key_types::Exports;
+
 use crate::jwk::members::KeyUseErrors;
 
 use crate::jwk::thumbprint::Thumbprint;
@@ -436,6 +438,24 @@ fn the_private_ec_key_of_rfc_7517_a_2_is_written_with_its_alg_and_use() {
             r#"{{"alg":"ES256","crv":"P-256","d":"{EC_D}","kid":"1","kty":"EC","use":"sig","x":"{EC_X}","y":"{EC_Y}"}}"#
         )
     );
+}
+
+/// The members a bound key exports are those of its key and nothing of its JWK: `alg` only where
+/// its type carries it (AKP), the JWK adds it when written.
+#[test]
+fn a_bound_key_exports_the_members_of_its_key_alone() {
+    let jwk = private(json!({
+        "kty": "EC", "crv": "P-256", "x": EC_X, "y": EC_Y, "d": EC_D, "kid": "1",
+    }))
+    .unwrap()
+    .bind::<Es256>()
+    .unwrap();
+
+    let members = jwk.key().private_members().unwrap();
+
+    let names: Vec<&str> = members.iter().map(|(name, _)| name).collect();
+
+    assert_eq!(names, ["crv", "d", "kty", "x", "y"]);
 }
 
 #[test]

@@ -8,6 +8,9 @@ use super::super::oct::OctErrors;
 
 use super::super::rsa::RsaErrors;
 
+#[cfg(feature = "ml-dsa")]
+use super::super::akp::AkpErrors;
+
 use crate::key::material::Ed25519Errors;
 
 use crate::key::material::EcCurveErrors;
@@ -23,7 +26,7 @@ pub enum ClassificationErrors {
     /// A `kty` that is not registered.
     UnknownKty,
 
-    /// A registered `kty` this library doesn't read, e.g. `AKP`.
+    /// A registered `kty` this library doesn't read: `AKP` without the feature `ml-dsa`.
     UnsupportedKty,
 
     /// A `kty` whose keys have no public side, e.g. `oct`, in a key read as public.
@@ -63,6 +66,9 @@ pub enum ClassificationErrors {
 
     /// What the key of an RSA JWK is, once its members were read.
     RsaKey(RsaKeyErrors),
+
+    #[cfg(feature = "ml-dsa")]
+    Akp(AkpErrors),
 }
 
 impl From<EcErrors> for ClassificationErrors {
@@ -113,6 +119,13 @@ impl From<RsaKeyErrors> for ClassificationErrors {
     }
 }
 
+#[cfg(feature = "ml-dsa")]
+impl From<AkpErrors> for ClassificationErrors {
+    fn from(error: AkpErrors) -> Self {
+        Self::Akp(error)
+    }
+}
+
 impl fmt::Display for ClassificationErrors {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -147,6 +160,9 @@ impl fmt::Display for ClassificationErrors {
             Self::Rsa(error) => error.fmt(f),
 
             Self::RsaKey(error) => error.fmt(f),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::Akp(error) => error.fmt(f),
         }
     }
 }

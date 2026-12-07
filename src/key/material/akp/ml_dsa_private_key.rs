@@ -53,6 +53,11 @@ where
         Self(SigningKey::from_seed(<&Seed>::from(seed)))
     }
 
+    /// `priv` as RFC 9964 §4 writes it: the seed, 32 bytes.
+    pub(crate) fn seed(&self) -> &[u8; 32] {
+        self.0.as_seed().into()
+    }
+
     /// The expanded key, for whoever signs with it: the backend signs hedged only through it, and
     /// reaches it only by a door it leaves out of its docs.
     pub(crate) fn expanded_key(&self) -> &ExpandedSigningKey<P> {
