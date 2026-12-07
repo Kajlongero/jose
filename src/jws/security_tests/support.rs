@@ -40,16 +40,14 @@ pub(super) const PAYLOAD: &[u8] = b"$.02";
 pub(super) const ALPHABET: &str =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
+/// The secret of RFC 7515 A.1: 64 bytes, enough for HS512 too.
+pub(super) const RFC_7515_A_1_SECRET: &str =
+    "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow";
+
 const RSA_RFC_KEYS: &str = include_str!("../../../testdata/rsa/rfc_private_keys.json");
 
-/// The secret of RFC 7515 A.1.
 pub(super) fn hs256() -> Key<Secret<Hs256>> {
-    let secret = base64url::decode(
-        "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow",
-    )
-    .unwrap();
-
-    Key::from_bytes(&secret).unwrap()
+    Key::from_bytes(&base64url::decode(RFC_7515_A_1_SECRET).unwrap()).unwrap()
 }
 
 /// The P-256 key of RFC 7515 A.3.1.
@@ -71,8 +69,8 @@ pub(super) fn ed25519() -> Key<Private<Ed25519>> {
     Key::from_held(Ed25519PrivateKey::from_seed(&seed))
 }
 
-/// The key of RFC 7515 A.2: 2048 bits.
-pub(super) fn rs256() -> Key<Private<Rs256>> {
+/// A member of the RSA key of RFC 7515 A.2, in base64url as the RFC prints it.
+pub(super) fn rfc_7515_a_2_member(name: &str) -> String {
     let Value::Array(keys) = serde_json::from_str(RSA_RFC_KEYS).unwrap() else {
         panic!("not an array");
     };
@@ -82,24 +80,29 @@ pub(super) fn rs256() -> Key<Private<Rs256>> {
         .find(|key| key.get("source").and_then(Value::as_str) == Some("RFC 7515 A.2"))
         .unwrap();
 
-    let member = |name: &str| base64url::decode(key.get(name).and_then(Value::as_str).unwrap());
+    key.get(name).and_then(Value::as_str).unwrap().to_owned()
+}
 
-    let [n, e, d, p, q, dp, dq, qi] =
-        ["n", "e", "d", "p", "q", "dp", "dq", "qi"].map(|name| member(name).unwrap());
+/// The key of RFC 7515 A.2: 2048 bits, for any alg of RSA.
+pub(super) fn rfc_7515_a_2() -> RsaPrivateKey {
+    let [n, e, d, p, q, dp, dq, qi] = ["n", "e", "d", "p", "q", "dp", "dq", "qi"]
+        .map(|name| base64url::decode(&rfc_7515_a_2_member(name)).unwrap());
 
-    Key::from_held(
-        RsaPrivateKey::from_components(RsaPrivateComponents {
-            n: &n,
-            e: &e,
-            d: &d,
-            p: &p,
-            q: &q,
-            dp: &dp,
-            dq: &dq,
-            qi: &qi,
-        })
-        .unwrap(),
-    )
+    RsaPrivateKey::from_components(RsaPrivateComponents {
+        n: &n,
+        e: &e,
+        d: &d,
+        p: &p,
+        q: &q,
+        dp: &dp,
+        dq: &dq,
+        qi: &qi,
+    })
+    .unwrap()
+}
+
+pub(super) fn rs256() -> Key<Private<Rs256>> {
+    Key::from_held(rfc_7515_a_2())
 }
 
 /// A compact JWS of `header` exactly as given, malformed or not even UTF-8 if so, signed by `key`
