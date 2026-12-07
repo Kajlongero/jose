@@ -14,6 +14,15 @@ use crate::jwa::Rs256;
 
 use crate::jwa::Ed25519;
 
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa44;
+
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa65;
+
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa87;
+
 use super::super::Key;
 
 use super::super::Secret;
@@ -48,6 +57,25 @@ fn a_generated_ec_key_of_each_curve_is_two_keys_too() {
     assert_ne!(
         Key::<Private<Es512>>::generate().unwrap().public(),
         Key::<Private<Es512>>::generate().unwrap().public()
+    );
+}
+
+#[cfg(feature = "ml-dsa")]
+#[test]
+fn a_generated_ml_dsa_key_of_each_set_is_two_keys_too() {
+    assert_ne!(
+        Key::<Private<MlDsa44>>::generate().unwrap().public(),
+        Key::<Private<MlDsa44>>::generate().unwrap().public()
+    );
+
+    assert_ne!(
+        Key::<Private<MlDsa65>>::generate().unwrap().public(),
+        Key::<Private<MlDsa65>>::generate().unwrap().public()
+    );
+
+    assert_ne!(
+        Key::<Private<MlDsa87>>::generate().unwrap().public(),
+        Key::<Private<MlDsa87>>::generate().unwrap().public()
     );
 }
 
