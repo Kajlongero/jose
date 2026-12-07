@@ -3,6 +3,11 @@ name = "kauthnz-jose"
 version = "0.0.1"
 edition = "2024"
 
+[features]
+# AKP keys and ML-DSA-44, ML-DSA-65 and ML-DSA-87 (RFC 9964). Off unless asked for: its backend
+# has never been audited.
+ml-dsa = ["dep:ml-dsa"]
+
 # Without `derive`: each type writes and reads itself through its own name, so the text lives
 # in one place.
 [dependencies.serde]
@@ -87,6 +92,16 @@ features = ["zeroize"]
 [dependencies.getrandom]
 version = "0.4.3"
 features = ["sys_rng"]
+
+# ML-DSA (FIPS 204), only with the feature of the same name: never audited, as its README says.
+# `zeroize` wipes the seed and the expanded key on drop, which it does not by default; `rand_core`
+# for the hedged signing, its randomness from the `SysRng` above. Neither `pkcs8` nor a
+# `getrandom` of its own.
+[dependencies.ml-dsa]
+version = "0.1.2"
+optional = true
+default-features = false
+features = ["zeroize", "rand_core"]
 
 [lints.rust]
 unsafe_code = "forbid"
