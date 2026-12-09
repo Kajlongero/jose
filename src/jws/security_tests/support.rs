@@ -44,6 +44,9 @@ pub(super) const ALPHABET: &str =
 pub(super) const RFC_7515_A_1_SECRET: &str =
     "AyM1SysPpbyDfgZld3umj1qzKObwVMkoqQ-EstJQLr_T-1qS0gZH75aKtMN3Yj0iPS4hcgUuTwjAzZr1Z9CAow";
 
+/// The seed of the Ed25519 key of RFC 8037 A.1.
+pub(super) const RFC_8037_A_1_SEED: &str = "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A";
+
 const RSA_RFC_KEYS: &str = include_str!("../../../testdata/rsa/rfc_private_keys.json");
 
 pub(super) fn hs256() -> Key<Secret<Hs256>> {
@@ -61,7 +64,7 @@ pub(super) fn es256() -> Key<Private<Es256>> {
 
 /// The Ed25519 key of RFC 8037 A.1.
 pub(super) fn ed25519() -> Key<Private<Ed25519>> {
-    let seed: [u8; 32] = base64url::decode("nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A")
+    let seed: [u8; 32] = base64url::decode(RFC_8037_A_1_SEED)
         .unwrap()
         .try_into()
         .unwrap();
@@ -103,6 +106,13 @@ pub(super) fn rfc_7515_a_2() -> RsaPrivateKey {
 
 pub(super) fn rs256() -> Key<Private<Rs256>> {
     Key::from_held(rfc_7515_a_2())
+}
+
+/// The bytes of `hex`, as the RFCs and the papers print them.
+pub(super) fn unhex(hex: &str) -> Vec<u8> {
+    (0..hex.len() / 2)
+        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
+        .collect()
 }
 
 /// A compact JWS of `header` exactly as given, malformed or not even UTF-8 if so, signed by `key`

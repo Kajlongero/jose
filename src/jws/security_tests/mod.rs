@@ -14,4 +14,6 @@ mod header;
 
 mod support;
 
+mod ed25519;
+
 mod confusion;
