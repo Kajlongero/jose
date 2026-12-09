@@ -10,6 +10,8 @@
 
 mod token;
 
+mod ecdsa;
+
 mod header;
 
 mod support;
