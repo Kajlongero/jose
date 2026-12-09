@@ -124,7 +124,6 @@ fn a_private_key_at_run_time_is_never_symmetric_rsa_without_size_or_unsupported(
         (Sig::Ps512, GenerateErrors::RsaSizeRequired),
         (Sig::Ed448, GenerateErrors::Unsupported),
         (Sig::Es256k, GenerateErrors::Unsupported),
-        (Sig::MlDsa65, GenerateErrors::Unsupported),
     ] {
         assert_eq!(
             Jwk::<Private>::generate_expected(alg).err(),
@@ -132,6 +131,12 @@ fn a_private_key_at_run_time_is_never_symmetric_rsa_without_size_or_unsupported(
             "{alg:?}"
         );
     }
+
+    #[cfg(not(feature = "ml-dsa"))]
+    assert_eq!(
+        Jwk::<Private>::generate_expected(Sig::MlDsa65).err(),
+        Some(GenerateErrors::Unsupported)
+    );
 }
 
 #[test]

@@ -20,6 +20,15 @@ use crate::jwa::Ps512;
 
 use crate::jwa::Ed25519;
 
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa44;
+
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa65;
+
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa87;
+
 use crate::jwk::key::Jwk;
 
 use crate::key::Private;
@@ -57,6 +66,15 @@ pub enum AnyBoundPrivate {
     Ps512(Jwk<Private<Ps512>>),
 
     Ed25519(Jwk<Private<Ed25519>>),
+
+    #[cfg(feature = "ml-dsa")]
+    MlDsa44(Jwk<Private<MlDsa44>>),
+
+    #[cfg(feature = "ml-dsa")]
+    MlDsa65(Jwk<Private<MlDsa65>>),
+
+    #[cfg(feature = "ml-dsa")]
+    MlDsa87(Jwk<Private<MlDsa87>>),
 }
 
 impl AnyBoundPrivate {
@@ -81,6 +99,15 @@ impl AnyBoundPrivate {
             Self::Ps512(key) => key.kid(),
 
             Self::Ed25519(key) => key.kid(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(key) => key.kid(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(key) => key.kid(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(key) => key.kid(),
         }
     }
 
@@ -106,6 +133,15 @@ impl AnyBoundPrivate {
             Self::Ps512(_) => Ps512::ALG,
 
             Self::Ed25519(_) => Ed25519::ALG,
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(_) => MlDsa44::ALG,
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(_) => MlDsa65::ALG,
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(_) => MlDsa87::ALG,
         }
     }
 
@@ -131,6 +167,15 @@ impl AnyBoundPrivate {
             Self::Ps384(key) => AnyBoundPublic::Ps384(key.public()),
 
             Self::Ps512(key) => AnyBoundPublic::Ps512(key.public()),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(key) => AnyBoundPublic::MlDsa44(key.public()),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(key) => AnyBoundPublic::MlDsa65(key.public()),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(key) => AnyBoundPublic::MlDsa87(key.public()),
         }
     }
 
@@ -156,6 +201,15 @@ impl AnyBoundPrivate {
             Self::Ps512(key) => key.thumbprint(),
 
             Self::Ed25519(key) => key.thumbprint(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(key) => key.thumbprint(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(key) => key.thumbprint(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(key) => key.thumbprint(),
         }
     }
 
@@ -181,6 +235,15 @@ impl AnyBoundPrivate {
             Self::Ps512(key) => key.to_public_json(),
 
             Self::Ed25519(key) => key.to_public_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(key) => key.to_public_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(key) => key.to_public_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(key) => key.to_public_json(),
         }
     }
 
@@ -222,6 +285,15 @@ impl AnyBoundPrivate {
             Self::Ps512(key) => key.into_private_json(),
 
             Self::Ed25519(key) => key.into_private_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(key) => key.into_private_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(key) => key.into_private_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(key) => key.into_private_json(),
         }
     }
 }

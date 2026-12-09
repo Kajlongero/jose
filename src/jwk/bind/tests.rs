@@ -451,11 +451,12 @@ fn every_signing_algorithm_of_the_registry_has_an_answer_at_run_time() {
             | SigningAlgorithm::Ps384
             | SigningAlgorithm::Ps512 => Ok(()),
 
-            SigningAlgorithm::Es256k
-            | SigningAlgorithm::Ed448
-            | SigningAlgorithm::MlDsa44
-            | SigningAlgorithm::MlDsa65
-            | SigningAlgorithm::MlDsa87 => Err(BindErrors::Unsupported),
+            SigningAlgorithm::Es256k | SigningAlgorithm::Ed448 => Err(BindErrors::Unsupported),
+
+            #[cfg(not(feature = "ml-dsa"))]
+            SigningAlgorithm::MlDsa44 | SigningAlgorithm::MlDsa65 | SigningAlgorithm::MlDsa87 => {
+                Err(BindErrors::Unsupported)
+            }
 
             _ => Err(BindErrors::NotACandidate),
         };
@@ -478,9 +479,17 @@ fn a_secret_is_bound_at_run_time_to_a_symmetric_algorithm_only() {
         Some(BindErrors::NotACandidate)
     );
 
+    // An algorithm this library doesn't implement without the feature; with it, an asymmetric one
+    // a secret never takes.
+    let ml_dsa = if cfg!(feature = "ml-dsa") {
+        BindErrors::NotACandidate
+    } else {
+        BindErrors::Unsupported
+    };
+
     assert_eq!(
         jwk().bind_expected(SigningAlgorithm::MlDsa44).err(),
-        Some(BindErrors::Unsupported)
+        Some(ml_dsa)
     );
 }
 
@@ -544,6 +553,39 @@ fn a_published_key_is_bound_back_to_its_alg_by_its_own_word() {
     assert_eq!(verifier.kid(), signer.kid());
 }
 
+/// RFC 9964 §3, §4: a generated ML-DSA key is published with the `alg` that reading it asks for,
+/// and exported with the seed of its `pub`. Read back, each half is bound by its own word to the
+/// same key.
+#[cfg(feature = "ml-dsa")]
+#[test]
+fn a_generated_ml_dsa_key_is_read_back_and_bound_by_its_own_word() {
+    for alg in [
+        SigningAlgorithm::MlDsa44,
+        SigningAlgorithm::MlDsa65,
+        SigningAlgorithm::MlDsa87,
+    ] {
+        let generated = Jwk::<Private>::generate_expected(alg).unwrap();
+
+        let thumbprint = generated.thumbprint();
+
+        let public = Jwk::read_public(generated.to_public_json().as_bytes())
+            .unwrap()
+            .bind_declared()
+            .unwrap();
+
+        let private = Jwk::read_private(generated.into_private_json().unwrap().as_bytes())
+            .unwrap()
+            .bind_declared()
+            .unwrap();
+
+        assert_eq!((public.alg(), private.alg()), (alg, alg));
+
+        assert_eq!(public.thumbprint(), thumbprint);
+
+        assert_eq!(private.thumbprint(), thumbprint);
+    }
+}
+
 /// What a private key bound at run time says and writes, held against its own public half.
 fn bound_at_run_time(any: AnyBoundPrivate, alg: SigningAlgorithm) {
     let name = format!(r#""alg":"{}""#, alg.name());
@@ -583,6 +625,15 @@ fn a_key_bound_at_run_time_says_its_alg_and_writes_as_the_key_it_holds() {
         SigningAlgorithm::Es384,
         SigningAlgorithm::Es512,
         SigningAlgorithm::Ed25519,
+    ] {
+        bound_at_run_time(Jwk::<Private>::generate_expected(alg).unwrap(), alg);
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    for alg in [
+        SigningAlgorithm::MlDsa44,
+        SigningAlgorithm::MlDsa65,
+        SigningAlgorithm::MlDsa87,
     ] {
         bound_at_run_time(Jwk::<Private>::generate_expected(alg).unwrap(), alg);
     }

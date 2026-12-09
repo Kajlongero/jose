@@ -38,6 +38,11 @@ impl AkpPrivateKey {
     pub(crate) fn public_len(&self) -> usize {
         self.public.public_len()
     }
+
+    /// `pub` and `priv` as they came, for the bind to read for its algorithm.
+    pub(crate) fn as_bytes(&self) -> (&[u8], &[u8]) {
+        (self.public.as_bytes(), &self.private)
+    }
 }
 
 impl Duplicate for AkpPrivateKey {

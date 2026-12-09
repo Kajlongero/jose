@@ -1,5 +1,11 @@
 use std::fmt;
 
+#[cfg(feature = "ml-dsa")]
+use crate::jwk::key_types::AkpErrors;
+
+#[cfg(feature = "ml-dsa")]
+use crate::key::material::MlDsaErrors;
+
 /// Why a JWK was not bound to an algorithm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BindErrors {
@@ -15,6 +21,16 @@ pub enum BindErrors {
     /// The algorithm is one of the key, but its material is not of that algorithm. Refused
     /// rather than assumed impossible.
     MaterialAndCandidates,
+
+    /// An AKP key whose `priv` is not of the length its algorithm gives it, read when bound to
+    /// it.
+    #[cfg(feature = "ml-dsa")]
+    Akp(AkpErrors),
+
+    /// An AKP key of ML-DSA whose `priv` is not the seed of its `pub` (RFC 9964 §7.4), read when
+    /// bound.
+    #[cfg(feature = "ml-dsa")]
+    MlDsa(MlDsaErrors),
 }
 
 impl fmt::Display for BindErrors {
@@ -29,6 +45,12 @@ impl fmt::Display for BindErrors {
             Self::MaterialAndCandidates => {
                 f.write_str("the key takes the algorithm but its material is not of it")
             }
+
+            #[cfg(feature = "ml-dsa")]
+            Self::Akp(error) => error.fmt(f),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa(error) => error.fmt(f),
         }
     }
 }

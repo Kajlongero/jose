@@ -18,6 +18,15 @@ use crate::jwa::Ps512;
 
 use crate::jwa::Ed25519;
 
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa44;
+
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa65;
+
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa87;
+
 use crate::jwk::key::Jwk;
 
 use crate::key::Public;
@@ -53,12 +62,30 @@ pub enum AnyBoundPublic {
     Ps512(Jwk<Public<Ps512>>),
 
     Ed25519(Jwk<Public<Ed25519>>),
+
+    #[cfg(feature = "ml-dsa")]
+    MlDsa44(Jwk<Public<MlDsa44>>),
+
+    #[cfg(feature = "ml-dsa")]
+    MlDsa65(Jwk<Public<MlDsa65>>),
+
+    #[cfg(feature = "ml-dsa")]
+    MlDsa87(Jwk<Public<MlDsa87>>),
 }
 
 impl AnyBoundPublic {
     pub fn kid(&self) -> Option<&str> {
         match self {
             Self::Ed25519(key) => key.kid(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(key) => key.kid(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(key) => key.kid(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(key) => key.kid(),
 
             Self::Es256(key) => key.kid(),
 
@@ -102,6 +129,15 @@ impl AnyBoundPublic {
             Self::Ps512(_) => Ps512::ALG,
 
             Self::Ed25519(_) => Ed25519::ALG,
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(_) => MlDsa44::ALG,
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(_) => MlDsa65::ALG,
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(_) => MlDsa87::ALG,
         }
     }
 
@@ -127,6 +163,15 @@ impl AnyBoundPublic {
             Self::Ps512(key) => key.thumbprint(),
 
             Self::Ed25519(key) => key.thumbprint(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(key) => key.thumbprint(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(key) => key.thumbprint(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(key) => key.thumbprint(),
         }
     }
 
@@ -152,6 +197,15 @@ impl AnyBoundPublic {
             Self::Ps512(key) => key.to_public_json(),
 
             Self::Ed25519(key) => key.to_public_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa44(key) => key.to_public_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa65(key) => key.to_public_json(),
+
+            #[cfg(feature = "ml-dsa")]
+            Self::MlDsa87(key) => key.to_public_json(),
         }
     }
 }

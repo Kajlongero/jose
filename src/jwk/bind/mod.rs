@@ -6,6 +6,9 @@ mod okp;
 
 mod rsa;
 
+#[cfg(feature = "ml-dsa")]
+mod akp;
+
 mod bound;
 
 mod public;

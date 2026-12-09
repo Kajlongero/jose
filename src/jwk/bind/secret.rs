@@ -107,11 +107,17 @@ impl Jwk<Secret> {
             | SigningAlgorithm::Ps384
             | SigningAlgorithm::Ps512 => Err(BindErrors::NotACandidate),
 
-            SigningAlgorithm::Es256k
-            | SigningAlgorithm::Ed448
-            | SigningAlgorithm::MlDsa44
-            | SigningAlgorithm::MlDsa65
-            | SigningAlgorithm::MlDsa87 => Err(BindErrors::Unsupported),
+            #[cfg(feature = "ml-dsa")]
+            SigningAlgorithm::MlDsa44 | SigningAlgorithm::MlDsa65 | SigningAlgorithm::MlDsa87 => {
+                Err(BindErrors::NotACandidate)
+            }
+
+            #[cfg(not(feature = "ml-dsa"))]
+            SigningAlgorithm::MlDsa44 | SigningAlgorithm::MlDsa65 | SigningAlgorithm::MlDsa87 => {
+                Err(BindErrors::Unsupported)
+            }
+
+            SigningAlgorithm::Es256k | SigningAlgorithm::Ed448 => Err(BindErrors::Unsupported),
         }
     }
 

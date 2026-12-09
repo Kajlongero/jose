@@ -30,6 +30,11 @@ impl AkpPublicKey {
     pub(crate) fn public_len(&self) -> usize {
         self.public.len()
     }
+
+    /// `pub` as it came, for the bind to read for its algorithm.
+    pub(crate) fn as_bytes(&self) -> &[u8] {
+        &self.public
+    }
 }
 
 /// `kty` and `pub`. Not `alg`: these bytes don't know it. A JWK read unbound adds the one it

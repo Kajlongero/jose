@@ -95,6 +95,9 @@ pub use crate::key::material::RsaKeyErrors;
 #[cfg(feature = "ml-dsa")]
 pub use key_types::AkpErrors;
 
+#[cfg(feature = "ml-dsa")]
+pub use crate::key::material::MlDsaErrors;
+
 pub use decoding::JwkDecodingErrors;
 
 pub(crate) use members::Kid;

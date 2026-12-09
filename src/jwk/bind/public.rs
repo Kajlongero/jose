@@ -18,6 +18,15 @@ use crate::jwa::Ps512;
 
 use crate::jwa::Ed25519;
 
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa44;
+
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa65;
+
+#[cfg(feature = "ml-dsa")]
+use crate::jwa::MlDsa87;
+
 use crate::key::Key;
 
 use crate::jwk::key::Jwk;
@@ -127,11 +136,21 @@ impl Jwk<Public> {
                 Err(BindErrors::NotACandidate)
             }
 
-            SigningAlgorithm::Es256k
-            | SigningAlgorithm::Ed448
-            | SigningAlgorithm::MlDsa44
-            | SigningAlgorithm::MlDsa65
-            | SigningAlgorithm::MlDsa87 => Err(BindErrors::Unsupported),
+            #[cfg(feature = "ml-dsa")]
+            SigningAlgorithm::MlDsa44 => self.bind::<MlDsa44>().map(AnyBoundPublic::MlDsa44),
+
+            #[cfg(feature = "ml-dsa")]
+            SigningAlgorithm::MlDsa65 => self.bind::<MlDsa65>().map(AnyBoundPublic::MlDsa65),
+
+            #[cfg(feature = "ml-dsa")]
+            SigningAlgorithm::MlDsa87 => self.bind::<MlDsa87>().map(AnyBoundPublic::MlDsa87),
+
+            #[cfg(not(feature = "ml-dsa"))]
+            SigningAlgorithm::MlDsa44 | SigningAlgorithm::MlDsa65 | SigningAlgorithm::MlDsa87 => {
+                Err(BindErrors::Unsupported)
+            }
+
+            SigningAlgorithm::Es256k | SigningAlgorithm::Ed448 => Err(BindErrors::Unsupported),
         }
     }
 
