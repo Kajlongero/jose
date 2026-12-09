@@ -87,7 +87,7 @@ impl Jwk<Public> {
 
         admits::<A>(&candidates)?;
 
-        let held = Public::<A>::take(material).ok_or(BindErrors::MaterialAndCandidates)?;
+        let held = Public::<A>::take(material)?;
 
         Ok(Jwk {
             held: Key::from_held(held),

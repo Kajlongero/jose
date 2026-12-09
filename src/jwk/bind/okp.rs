@@ -18,14 +18,16 @@ use crate::key::material::Ed25519PrivateKey;
 
 use super::bound::Bound;
 
+use super::errors::BindErrors;
+
 impl Bound for Public<Ed25519> {
     type From = AnyPublicKey;
 
-    fn take(material: AnyPublicKey) -> Option<Ed25519PublicKey> {
+    fn take(material: AnyPublicKey) -> Result<Ed25519PublicKey, BindErrors> {
         match material {
-            AnyPublicKey::Okp(OkpPublicKey::Ed25519(key)) => Some(key),
+            AnyPublicKey::Okp(OkpPublicKey::Ed25519(key)) => Ok(key),
 
-            _ => None,
+            _ => Err(BindErrors::MaterialAndCandidates),
         }
     }
 }
@@ -33,11 +35,11 @@ impl Bound for Public<Ed25519> {
 impl Bound for Private<Ed25519> {
     type From = AnyPrivateKey;
 
-    fn take(material: AnyPrivateKey) -> Option<Ed25519PrivateKey> {
+    fn take(material: AnyPrivateKey) -> Result<Ed25519PrivateKey, BindErrors> {
         match material {
-            AnyPrivateKey::Okp(OkpPrivateKey::Ed25519(key)) => Some(key),
+            AnyPrivateKey::Okp(OkpPrivateKey::Ed25519(key)) => Ok(key),
 
-            _ => None,
+            _ => Err(BindErrors::MaterialAndCandidates),
         }
     }
 }

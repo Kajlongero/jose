@@ -58,7 +58,7 @@ impl Jwk<Private> {
 
         admits::<A>(&candidates)?;
 
-        let held = Private::<A>::take(material).ok_or(BindErrors::MaterialAndCandidates)?;
+        let held = Private::<A>::take(material)?;
 
         Ok(Jwk {
             held: Key::from_held(held),

@@ -1,5 +1,7 @@
 use crate::key::Holds;
 
+use super::errors::BindErrors;
+
 /// A mode bound to an algorithm: what it takes from the material read unbound. Only the pairs
 /// that exist implement it, so `bind` to any other does not compile.
 ///
@@ -7,6 +9,8 @@ use crate::key::Holds;
 pub trait Bound: Holds {
     type From;
 
-    /// `None` where the material is not of the algorithm: never, once `Candidates` took it.
-    fn take(material: Self::From) -> Option<Self::Held>;
+    /// `MaterialAndCandidates` where the material is not of the algorithm: never, once
+    /// `Candidates` took it. Where the algorithm is what reads the material, as for AKP, why it
+    /// could not be read for it.
+    fn take(material: Self::From) -> Result<Self::Held, BindErrors>;
 }

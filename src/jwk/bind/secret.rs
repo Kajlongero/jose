@@ -72,7 +72,7 @@ impl Jwk<Secret> {
 
         admits::<A>(&candidates)?;
 
-        let held = Secret::<A>::take(material).ok_or(BindErrors::MaterialAndCandidates)?;
+        let held = Secret::<A>::take(material)?;
 
         let key = Key::from_secret(held).map_err(|_| BindErrors::MaterialAndCandidates)?;
 
