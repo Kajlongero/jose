@@ -155,7 +155,7 @@ fn the_signature_is_only_canonical_base64url() {
     }
 }
 
-/// What `headers()` requires reaches `verify` through the payload: the `typ` asked for (RFC 8725
+/// What `headers()` requires is checked by `verify`: the `typ` asked for (RFC 8725
 /// §3.11) and every extension in `crit` understood (RFC 7515 §4.1.11).
 #[test]
 fn what_headers_requires_is_checked() {
@@ -163,13 +163,18 @@ fn what_headers_requires_is_checked() {
 
     let token = access_token();
 
-    let headers = || Jws::verifier(&token).compact_detached().unwrap().headers();
+    let headers = || {
+        Jws::verifier(&token)
+            .compact_detached()
+            .unwrap()
+            .payload(b"$.02")
+            .headers()
+    };
 
     assert_eq!(
         headers()
             .typ::<AccessToken>()
             .understands("policy")
-            .payload(b"$.02")
             .verify(&key)
             .err(),
         None
@@ -179,18 +184,13 @@ fn what_headers_requires_is_checked() {
         headers()
             .typ::<Jwt>()
             .understands("policy")
-            .payload(b"$.02")
             .verify(&key)
             .err(),
         Some(VerificationErrors::TypMismatch)
     );
 
     assert_eq!(
-        headers()
-            .typ::<AccessToken>()
-            .payload(b"$.02")
-            .verify(&key)
-            .err(),
+        headers().typ::<AccessToken>().verify(&key).err(),
         Some(VerificationErrors::CritNotUnderstood)
     );
 }
@@ -203,24 +203,25 @@ fn the_header_is_refused_before_the_signature() {
 
     let token = access_token();
 
-    let headers = || Jws::verifier(&token).compact_detached().unwrap().headers();
+    let headers = || {
+        Jws::verifier(&token)
+            .compact_detached()
+            .unwrap()
+            .payload(b"$.02")
+            .headers()
+    };
 
     assert_eq!(
         headers()
             .typ::<Jwt>()
             .understands("policy")
-            .payload(b"$.02")
             .verify(&other)
             .err(),
         Some(VerificationErrors::TypMismatch)
     );
 
     assert_eq!(
-        headers()
-            .typ::<AccessToken>()
-            .payload(b"$.02")
-            .verify(&other)
-            .err(),
+        headers().typ::<AccessToken>().verify(&other).err(),
         Some(VerificationErrors::CritNotUnderstood)
     );
 }

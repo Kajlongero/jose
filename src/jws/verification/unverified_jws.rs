@@ -50,7 +50,7 @@ impl<'t> UnverifiedJws<'t> {
     }
 
     /// The compact serialization without its payload (RFC 7515 Appendix F): `header..signature`.
-    /// Read and checked in shape, NOT verified: the payload comes apart, after the header.
+    /// Read and checked in shape, NOT verified: the payload comes apart, given before the header.
     pub fn compact_detached(self) -> Result<UnverifiedCompactDetached<'t>, CompactErrors> {
         UnverifiedCompactDetached::read(self.0)
     }

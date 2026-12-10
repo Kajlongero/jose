@@ -34,6 +34,14 @@ use crate::jws::verification::compact_segments::CompactSegments;
 ///
 /// let _ = Jws::verifier("").compact_detached().unwrap().verify(&key);
 /// ```
+///
+/// Nor is its header looked at before it: `headers()` is the last step before the key.
+///
+/// ```compile_fail,E0599
+/// use kauthnz_jose::jws::Jws;
+///
+/// let _ = Jws::verifier("").compact_detached().map(|detached| detached.headers());
+/// ```
 #[derive(Debug)]
 pub struct UnverifiedCompactDetached<'t, P = ()> {
     header: UnverifiedHeader,
@@ -79,12 +87,6 @@ impl<'t> UnverifiedCompactDetached<'t> {
         })
     }
 
-    /// Its header: to look at it, NOT authenticated, and to require of it `typ`, `cty` and the
-    /// extensions of yours `crit` may list, before the payload.
-    pub fn headers(self) -> HeaderBuilder<Self> {
-        HeaderBuilder::new(self)
-    }
-
     /// The payload that was signed, as it is: the token is whole again (RFC 7515 Appendix F).
     pub fn payload<'p>(self, payload: &'p [u8]) -> UnverifiedCompactDetached<'t, &'p [u8]> {
         UnverifiedCompactDetached {
@@ -98,6 +100,12 @@ impl<'t> UnverifiedCompactDetached<'t> {
 }
 
 impl<'t, 'p> UnverifiedCompactDetached<'t, &'p [u8]> {
+    /// Its header, with the payload given: to look at it, NOT authenticated, and to require of it
+    /// `typ`, `cty` and the extensions of yours `crit` may list, before the key.
+    pub fn headers(self) -> HeaderBuilder<Self> {
+        HeaderBuilder::new(self)
+    }
+
     /// The rules of the header first, as in [`UnverifiedCompact::verify`]. Then the signature,
     /// over the header as it came and the payload given, encoded. Only the header comes out: the
     /// payload is yours already.
@@ -121,16 +129,17 @@ impl<'t, 'p> UnverifiedCompactDetached<'t, &'p [u8]> {
     }
 }
 
-/// The header of a compact JWS whose payload travels apart, and what you require of it before
-/// the payload. Its getters are the ones of [`UnverifiedHeader`], through `Deref`.
-impl<'t> HeaderBuilder<UnverifiedCompactDetached<'t>> {
+/// The header of a compact JWS whose payload travels apart, with the payload given, and what you
+/// require of it before the key. Its getters are the ones of [`UnverifiedHeader`], through
+/// `Deref`.
+impl<'t, 'p> HeaderBuilder<UnverifiedCompactDetached<'t, &'p [u8]>> {
     /// An extension of yours that `crit` may list (RFC 7515 §4.1.11), checked when verifying
     /// once every name is known. `b64` needs no asking.
     pub fn understands(self, name: &'static str) -> Self {
         self.with_crit(name)
     }
 
-    /// As [`UnverifiedCompactDetached::payload`], with what was required here.
+    /// As [`UnverifiedCompactDetached::verify`], with what was required here.
     ///
     /// ```
     /// use kauthnz_jose::key::Key;
@@ -162,27 +171,30 @@ impl<'t> HeaderBuilder<UnverifiedCompactDetached<'t>> {
     ///
     /// let header = Jws::verifier(&token)
     ///     .compact_detached()?
+    ///     .payload(payload.as_bytes())
     ///     .headers()
     ///     .typ::<AccessToken>()
-    ///     .payload(payload.as_bytes())
     ///     .verify(&key)?;
     ///
     /// assert_eq!(header.typ(), Some("at+jwt"));
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn payload<'p>(self, payload: &'p [u8]) -> UnverifiedCompactDetached<'t, &'p [u8]> {
+    pub fn verify<V>(self, key: &V) -> Result<VerifiedHeader, VerificationErrors>
+    where
+        V: Verifier,
+    {
         let (expected, mut detached) = self.into_parts();
 
         detached.header.require(expected);
 
-        detached.payload(payload)
+        detached.verify(key)
     }
 }
 
 /// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
 /// whatever chooses the key. `typ` and `cty` called on it are the requirements of
 /// [`HeaderBuilder::typ`] and [`HeaderBuilder::cty`], never the getters.
-impl<'t> Deref for HeaderBuilder<UnverifiedCompactDetached<'t>> {
+impl<'t, 'p> Deref for HeaderBuilder<UnverifiedCompactDetached<'t, &'p [u8]>> {
     type Target = UnverifiedHeader;
 
     fn deref(&self) -> &UnverifiedHeader {

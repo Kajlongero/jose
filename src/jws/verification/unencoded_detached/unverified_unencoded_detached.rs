@@ -35,6 +35,14 @@ use crate::jws::verification::compact_segments::CompactSegments;
 ///
 /// let _ = Jws::verifier("").unencoded_detached().unwrap().verify(&key);
 /// ```
+///
+/// Nor is its header looked at before it: `headers()` is the last step before the key.
+///
+/// ```compile_fail,E0599
+/// use kauthnz_jose::jws::Jws;
+///
+/// let _ = Jws::verifier("").unencoded_detached().map(|detached| detached.headers());
+/// ```
 #[derive(Debug)]
 pub struct UnverifiedUnencodedDetached<'t, P = ()> {
     header: UnverifiedHeader,
@@ -77,12 +85,6 @@ impl<'t> UnverifiedUnencodedDetached<'t> {
         })
     }
 
-    /// Its header: to look at it, NOT authenticated, and to require of it `typ`, `cty` and the
-    /// extensions of yours `crit` may list, before the payload.
-    pub fn headers(self) -> HeaderBuilder<Self> {
-        HeaderBuilder::new(self)
-    }
-
     /// The payload that was signed, as it is: any byte, since it never goes in the token (RFC 7797
     /// §5.1).
     pub fn payload<'p>(self, payload: &'p [u8]) -> UnverifiedUnencodedDetached<'t, &'p [u8]> {
@@ -96,6 +98,12 @@ impl<'t> UnverifiedUnencodedDetached<'t> {
 }
 
 impl<'t, 'p> UnverifiedUnencodedDetached<'t, &'p [u8]> {
+    /// Its header, with the payload given: to look at it, NOT authenticated, and to require of it
+    /// `typ`, `cty` and the extensions of yours `crit` may list, before the key.
+    pub fn headers(self) -> HeaderBuilder<Self> {
+        HeaderBuilder::new(self)
+    }
+
     /// The rules of the header first, as in [`UnverifiedCompact::verify`]: `b64` is the one name
     /// of `crit` understood without asking. Then the signature, over the header as it came, a
     /// dot and the payload given, as it is. Only the header comes out: the payload is yours
@@ -120,17 +128,17 @@ impl<'t, 'p> UnverifiedUnencodedDetached<'t, &'p [u8]> {
     }
 }
 
-/// The header of a compact JWS whose payload is signed as it is and travels apart, and what you
-/// require of it before the payload. Its getters are the ones of [`UnverifiedHeader`], through
-/// `Deref`.
-impl<'t> HeaderBuilder<UnverifiedUnencodedDetached<'t>> {
+/// The header of a compact JWS whose payload is signed as it is and travels apart, with the
+/// payload given, and what you require of it before the key. Its getters are the ones of
+/// [`UnverifiedHeader`], through `Deref`.
+impl<'t, 'p> HeaderBuilder<UnverifiedUnencodedDetached<'t, &'p [u8]>> {
     /// An extension of yours that `crit` may list (RFC 7515 §4.1.11), checked when verifying
     /// once every name is known. `b64` needs no asking.
     pub fn understands(self, name: &'static str) -> Self {
         self.with_crit(name)
     }
 
-    /// As [`UnverifiedUnencodedDetached::payload`], with what was required here.
+    /// As [`UnverifiedUnencodedDetached::verify`], with what was required here.
     ///
     /// ```
     /// use kauthnz_jose::key::Key;
@@ -163,27 +171,30 @@ impl<'t> HeaderBuilder<UnverifiedUnencodedDetached<'t>> {
     ///
     /// let header = Jws::verifier(&token)
     ///     .unencoded_detached()?
+    ///     .payload(payload)
     ///     .headers()
     ///     .typ::<AccessToken>()
-    ///     .payload(payload)
     ///     .verify(&key)?;
     ///
     /// assert!(!header.b64());
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn payload<'p>(self, payload: &'p [u8]) -> UnverifiedUnencodedDetached<'t, &'p [u8]> {
+    pub fn verify<V>(self, key: &V) -> Result<VerifiedHeader, VerificationErrors>
+    where
+        V: Verifier,
+    {
         let (expected, mut detached) = self.into_parts();
 
         detached.header.require(expected);
 
-        detached.payload(payload)
+        detached.verify(key)
     }
 }
 
 /// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
 /// whatever chooses the key. `typ` and `cty` called on it are the requirements of
 /// [`HeaderBuilder::typ`] and [`HeaderBuilder::cty`], never the getters.
-impl<'t> Deref for HeaderBuilder<UnverifiedUnencodedDetached<'t>> {
+impl<'t, 'p> Deref for HeaderBuilder<UnverifiedUnencodedDetached<'t, &'p [u8]>> {
     type Target = UnverifiedHeader;
 
     fn deref(&self) -> &UnverifiedHeader {
