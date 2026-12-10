@@ -11,3 +11,5 @@ pub mod jwa;
 pub mod jwk;
 
 pub mod jws;
+
+pub mod jwt;

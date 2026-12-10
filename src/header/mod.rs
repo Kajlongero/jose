@@ -58,4 +58,6 @@ pub(crate) use crit::JWS_REGISTERED_PARAMS;
 
 pub(crate) use media_type::media_type_matches;
 
+pub(crate) use visible_ascii::is_visible_ascii;
+
 pub(crate) use protected_header::ProtectedHeader;
