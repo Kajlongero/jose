@@ -12,6 +12,10 @@ pub enum RsaKeyErrors {
     /// An even modulus, which no RSA key has.
     EvenModulus,
 
+    /// A modulus with the fingerprint of ROCA (CVE-2017-15361): made by the RSALib of Infineon,
+    /// whose private key can be recovered from it.
+    RocaFingerprint,
+
     /// A public exponent other than 65537.
     UnsupportedExponent,
 
@@ -30,6 +34,8 @@ impl fmt::Display for RsaKeyErrors {
             Self::TooLong => "modulus longer than 4096 bits",
 
             Self::EvenModulus => "modulus is even",
+
+            Self::RocaFingerprint => "modulus made by the RSALib of ROCA (CVE-2017-15361)",
 
             Self::UnsupportedExponent => "public exponent other than 65537",
 

@@ -245,6 +245,21 @@ fn the_modulus_is_odd() {
     assert_eq!(public(&n, &rfc("e")).err(), Some(RsaKeyErrors::EvenModulus));
 }
 
+/// ROCA (CVE-2017-15361): the modulus of the key Wycheproof made with the primes of RSALib, in
+/// `json_web_key_test.json`. 2049 bits, odd, with `e` of 65537: only its fingerprint refuses it.
+#[test]
+fn a_modulus_of_rsalib_is_refused() {
+    let n = base64url::decode(
+        "AanFpofbj7KjD4Lf-N2hVMKR7yewSyXhhbirIMTGpfYEhZ_lnt5UoK98DnKIgArXGTu3MaW_HhFw16HGaTDUHqPrId7fe4r11CqRw09yBFuW79V8sYIwHdzCaWflUI6auImYbVfoN9_nD5n8N8SY9DwXw7mwZM9wREPXoDPgOoIWl6q_MPsp7n0zs3Z5ZaiQWOOzl1S9OhwAfSiiOwz6efnXEaxuTEtPd7BjSx7NaFka8Dx9U7YqXy2RFj1O9PjyaDGuRh7YXsX3iMUSP_wSyHQg_c_qHRtKUsNSGCT7OZg0hzm2KphtjnayKJvC64vAbROBR4Ubg6Bxg9IQVZ-QYyE",
+    )
+    .unwrap();
+
+    assert_eq!(
+        public(&n, &rfc("e")).err(),
+        Some(RsaKeyErrors::RocaFingerprint)
+    );
+}
+
 #[test]
 fn the_public_exponent_is_65537() {
     // e = 3 is the exponent of the forgeries of Bleichenbacher 2006.

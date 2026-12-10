@@ -1,3 +1,5 @@
+mod roca;
+
 mod errors;
 
 mod key_rules;

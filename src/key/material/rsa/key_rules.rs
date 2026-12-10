@@ -1,3 +1,5 @@
+use super::roca;
+
 use super::errors::RsaKeyErrors;
 
 use super::constants::PUBLIC_EXPONENT;
@@ -6,7 +8,8 @@ use super::constants::MAX_MODULUS_BITS;
 
 use super::constants::MIN_MODULUS_BITS;
 
-/// `n` from 2048 to 4096 bits and odd, as every RSA modulus is.
+/// `n` from 2048 to 4096 bits and odd, as every RSA modulus is, and not one of RSALib, which
+/// ROCA recovers.
 pub(super) fn modulus(n: &[u8]) -> Result<(), RsaKeyErrors> {
     let n = trimmed(n);
 
@@ -36,6 +39,10 @@ pub(super) fn modulus(n: &[u8]) -> Result<(), RsaKeyErrors> {
 
     if last % 2 == 0 {
         return Err(RsaKeyErrors::EvenModulus);
+    }
+
+    if roca::made_by_rsalib(n) {
+        return Err(RsaKeyErrors::RocaFingerprint);
     }
 
     Ok(())

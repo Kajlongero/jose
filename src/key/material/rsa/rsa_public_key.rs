@@ -8,7 +8,7 @@ use super::key_rules;
 
 use super::errors::RsaKeyErrors;
 
-/// An RSA public key: `n` from 2048 to 4096 bits and odd, `e` of 65537.
+/// An RSA public key: `n` from 2048 to 4096 bits, odd and not of RSALib (ROCA), `e` of 65537.
 ///
 /// `pub` in a module that can't be named from outside the crate: a bound key holds it.
 #[derive(Debug, Clone, PartialEq, Eq)]
