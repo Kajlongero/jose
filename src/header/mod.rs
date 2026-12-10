@@ -46,6 +46,8 @@ pub use typ::TokenType;
 
 pub use cty::ContentType;
 
+pub use crit::Extensions;
+
 pub use builder::HeaderBuilder;
 
 pub use targets::HeaderTarget;
