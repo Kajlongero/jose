@@ -12,6 +12,8 @@ use crate::jws::VerifiedHeader;
 
 use crate::jws::VerificationErrors;
 
+use crate::header::ProtectedHeader;
+
 use crate::jws::verification::mode::ModeErrors;
 
 use crate::jws::verification::unverified::UnverifiedHeader;
@@ -99,22 +101,32 @@ impl<'t> UnverifiedUnencodedDetached<'t> {
 
 impl<'t, 'p> UnverifiedUnencodedDetached<'t, &'p [u8]> {
     /// Its header, with the payload given: to look at it, NOT authenticated, and to require of it
-    /// `typ`, `cty` and the extensions of yours `crit` may list, before the key.
+    /// `typ` and `cty`, before the key.
     pub fn headers(self) -> HeaderBuilder<Self> {
         HeaderBuilder::new(self)
     }
 
-    /// The rules of the header first, as in [`UnverifiedCompact::verify`]: `b64` is the one name
-    /// of `crit` understood without asking. Then the signature, over the header as it came, a
-    /// dot and the payload given, as it is. Only the header comes out: the payload is yours
-    /// already.
+    /// The rule of the header first, as in [`UnverifiedCompact::verify`]. Then the signature,
+    /// over the header as it came, a dot and the payload given, as it is. Only the header comes
+    /// out: the payload is yours already.
     ///
     /// [`UnverifiedCompact::verify`]: crate::jws::UnverifiedCompact::verify
     pub fn verify<V>(self, key: &V) -> Result<VerifiedHeader, VerificationErrors>
     where
         V: Verifier,
     {
-        self.header.check::<V>()?;
+        self.verify_requiring(key, &ProtectedHeader::default())
+    }
+
+    fn verify_requiring<V>(
+        self,
+        key: &V,
+        required: &ProtectedHeader,
+    ) -> Result<VerifiedHeader, VerificationErrors>
+    where
+        V: Verifier,
+    {
+        self.header.check::<V>(required)?;
 
         let mut signing_input = self.encoded_header.as_bytes().to_vec();
 
@@ -132,12 +144,6 @@ impl<'t, 'p> UnverifiedUnencodedDetached<'t, &'p [u8]> {
 /// payload given, and what you require of it before the key. Its getters are the ones of
 /// [`UnverifiedHeader`], through `Deref`.
 impl<'t, 'p> HeaderBuilder<UnverifiedUnencodedDetached<'t, &'p [u8]>> {
-    /// An extension of yours that `crit` may list (RFC 7515 §4.1.11), checked when verifying
-    /// once every name is known. `b64` needs no asking.
-    pub fn understands(self, name: &'static str) -> Self {
-        self.with_crit(name)
-    }
-
     /// As [`UnverifiedUnencodedDetached::verify`], with what was required here.
     ///
     /// ```
@@ -183,11 +189,9 @@ impl<'t, 'p> HeaderBuilder<UnverifiedUnencodedDetached<'t, &'p [u8]>> {
     where
         V: Verifier,
     {
-        let (expected, mut detached) = self.into_parts();
+        let (required, detached) = self.into_parts();
 
-        detached.header.require(expected);
-
-        detached.verify(key)
+        detached.verify_requiring(key, &required)
     }
 }
 

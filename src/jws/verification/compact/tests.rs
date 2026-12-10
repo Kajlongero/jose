@@ -132,17 +132,6 @@ where
         .err()
 }
 
-/// With the key of RFC 7515 A.1, `crit` understood as asked.
-fn refusal_understanding(token: &str, names: &[&'static str]) -> Option<VerificationErrors> {
-    let checks = Jws::verifier(token).compact().unwrap().headers();
-
-    names
-        .iter()
-        .fold(checks, |checks, name| checks.understands(name))
-        .verify(&rfc_7515_a_1_key())
-        .err()
-}
-
 /// RFC 7515 A.1: the header with its CRLF and space, so a signing input encoded again would not be
 /// the one signed.
 #[test]
@@ -300,29 +289,6 @@ fn the_alg_is_the_one_of_the_key_never_the_one_of_the_token() {
     );
 }
 
-/// RFC 7515 §4.1.11, with the `exp` of its example: an extension nothing understands refuses a
-/// token whose signature is good; `b64`, the one this library processes, does not.
-#[test]
-fn crit_lists_only_what_is_understood() {
-    let key = rfc_7515_a_1_key();
-
-    assert_eq!(
-        refusal_of(
-            &signed(r#"{"alg":"HS256","crit":["exp"],"exp":1363284000}"#),
-            &key
-        ),
-        Some(VerificationErrors::CritNotUnderstood)
-    );
-
-    assert_eq!(
-        refusal_of(
-            &signed(r#"{"alg":"HS256","b64":true,"crit":["b64"]}"#),
-            &key
-        ),
-        None
-    );
-}
-
 /// RFC 8725 §3.11: a token is taken only as the type asked for, and one without `typ` as none.
 #[test]
 fn typ_is_the_one_asked_for() {
@@ -360,28 +326,6 @@ fn cty_is_the_one_asked_for() {
     );
 }
 
-/// RFC 7515 §4.1.11: every name in `crit` understood, not one of them.
-#[test]
-fn crit_takes_the_extensions_you_understand() {
-    let exp = signed(r#"{"alg":"HS256","crit":["exp"],"exp":1363284000}"#);
-
-    let both = signed(r#"{"alg":"HS256","crit":["exp","policy"],"exp":1363284000,"policy":"p"}"#);
-
-    assert_eq!(refusal_understanding(&exp, &["exp"]), None);
-
-    assert_eq!(
-        refusal_understanding(&exp, &["policy"]),
-        Some(VerificationErrors::CritNotUnderstood)
-    );
-
-    assert_eq!(
-        refusal_understanding(&both, &["exp"]),
-        Some(VerificationErrors::CritNotUnderstood)
-    );
-
-    assert_eq!(refusal_understanding(&both, &["exp", "policy"]), None);
-}
-
 /// Whatever the header lacks refuses the token before the signature: with a key that did not
 /// sign it, the error is the one of the header, never the one of the signature.
 #[test]
@@ -400,12 +344,5 @@ fn the_header_is_refused_before_the_signature() {
     assert_eq!(
         headers().cty::<NestedJwt>().verify(&other).err(),
         Some(VerificationErrors::CtyMissing)
-    );
-
-    let exp = signed(r#"{"alg":"HS256","crit":["exp"],"exp":1363284000}"#);
-
-    assert_eq!(
-        refusal_of(&exp, &other),
-        Some(VerificationErrors::CritNotUnderstood)
     );
 }

@@ -4,21 +4,8 @@
 /// shows `pxe` as `exp`, `U+200B` is invisible), the line separators (`U+2028`, `U+2029`),
 /// spaces, and letters that look like others (`а` for `a`). A collision-resistant name is a URI
 /// (RFC 7519 §4.2), so it fits.
-///
-/// `const` so that the names of an [`Extensions`](crate::header::Extensions) are checked when
-/// building.
-pub(crate) const fn is_visible_ascii(name: &str) -> bool {
-    let mut rest = name.as_bytes();
-
-    while let [byte, tail @ ..] = rest {
-        if !matches!(*byte, b'!'..=b'~') {
-            return false;
-        }
-
-        rest = tail;
-    }
-
-    true
+pub(crate) fn is_visible_ascii(name: &str) -> bool {
+    name.bytes().all(|byte| matches!(byte, b'!'..=b'~'))
 }
 
 #[cfg(test)]

@@ -59,14 +59,12 @@ fn refusal_of(token: &str, payload: &[u8]) -> Option<VerificationErrors> {
         .err()
 }
 
-/// Signed with the key of RFC 7520 §3.5: `typ` `at+jwt` and the extension `policy` in `crit`,
-/// `$.02` left out.
+/// Signed with the key of RFC 7520 §3.5: `typ` `at+jwt`, `$.02` left out.
 fn access_token() -> String {
     Jws::signer()
         .compact_detached()
         .headers()
         .typ::<AccessToken>()
-        .critical_param("policy", "p")
         .payload("$.02")
         .sign(&rfc_7520_key())
         .unwrap()
@@ -155,8 +153,7 @@ fn the_signature_is_only_canonical_base64url() {
     }
 }
 
-/// What `headers()` requires is checked by `verify`: the `typ` asked for (RFC 8725
-/// §3.11) and every extension in `crit` understood (RFC 7515 §4.1.11).
+/// What `headers()` requires is checked by `verify`: the `typ` asked for (RFC 8725 §3.11).
 #[test]
 fn what_headers_requires_is_checked() {
     let key = rfc_7520_key();
@@ -171,27 +168,11 @@ fn what_headers_requires_is_checked() {
             .headers()
     };
 
-    assert_eq!(
-        headers()
-            .typ::<AccessToken>()
-            .understands("policy")
-            .verify(&key)
-            .err(),
-        None
-    );
+    assert_eq!(headers().typ::<AccessToken>().verify(&key).err(), None);
 
     assert_eq!(
-        headers()
-            .typ::<Jwt>()
-            .understands("policy")
-            .verify(&key)
-            .err(),
+        headers().typ::<Jwt>().verify(&key).err(),
         Some(VerificationErrors::TypMismatch)
-    );
-
-    assert_eq!(
-        headers().typ::<AccessToken>().verify(&key).err(),
-        Some(VerificationErrors::CritNotUnderstood)
     );
 }
 
@@ -212,16 +193,7 @@ fn the_header_is_refused_before_the_signature() {
     };
 
     assert_eq!(
-        headers()
-            .typ::<Jwt>()
-            .understands("policy")
-            .verify(&other)
-            .err(),
+        headers().typ::<Jwt>().verify(&other).err(),
         Some(VerificationErrors::TypMismatch)
-    );
-
-    assert_eq!(
-        headers().typ::<AccessToken>().verify(&other).err(),
-        Some(VerificationErrors::CritNotUnderstood)
     );
 }

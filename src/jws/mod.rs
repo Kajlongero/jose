@@ -83,8 +83,6 @@ pub use crate::header::CritErrors;
 
 pub use crate::header::ContentType;
 
-pub use crate::header::Extensions;
-
 pub use crate::header::HeaderErrors;
 
 pub use crate::header::HeaderTarget;

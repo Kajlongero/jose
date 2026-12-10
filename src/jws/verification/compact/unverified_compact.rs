@@ -14,6 +14,8 @@ use crate::jws::VerifiedHeader;
 
 use crate::jws::VerificationErrors;
 
+use crate::header::ProtectedHeader;
+
 use crate::jws::verification::mode::ModeErrors;
 
 use crate::jws::verification::unverified::UnverifiedHeader;
@@ -76,21 +78,41 @@ impl<'t> UnverifiedCompact<'t> {
         &self.header
     }
 
-    /// Its header: to look at it, NOT authenticated, and to require of it `typ`, `cty` and the
-    /// extensions of yours `crit` may list, before the key.
+    /// Its header: to look at it, NOT authenticated, and to require of it `typ` and `cty`, before
+    /// the key.
+    ///
+    /// The setters of signing do not exist here, so nothing looks required that is never checked:
+    ///
+    /// ```compile_fail,E0599
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// let _ = Jws::verifier("")
+    ///     .compact()
+    ///     .map(|compact| compact.headers().param("policy", "p"));
+    /// ```
     pub fn headers(self) -> HeaderBuilder<Self> {
         HeaderBuilder::new(self)
     }
 
-    /// The rules first, none needs the key: every name in `crit` understood (RFC 7515 §4.1.11),
-    /// the `alg` of the token the one of the type of the key (RFC 8725 §3.1), and the `typ` and
-    /// `cty` [`headers`](Self::headers) required, if any. Then the signature, over the signing
-    /// input as it came (RFC 7515 §5.2).
+    /// The rule first, it needs no key: the `alg` of the token the one of the type of the key
+    /// (RFC 8725 §3.1). Then the signature, over the signing input as it came (RFC 7515 §5.2). To
+    /// require `typ` or `cty`, verify through [`headers`](Self::headers).
     pub fn verify<V>(self, key: &V) -> Result<VerifiedJws, VerificationErrors>
     where
         V: Verifier,
     {
-        self.header.check::<V>()?;
+        self.verify_requiring(key, &ProtectedHeader::default())
+    }
+
+    fn verify_requiring<V>(
+        self,
+        key: &V,
+        required: &ProtectedHeader,
+    ) -> Result<VerifiedJws, VerificationErrors>
+    where
+        V: Verifier,
+    {
+        self.header.check::<V>(required)?;
 
         key.verify(self.signing_input.as_bytes(), &self.signature)?;
 
@@ -114,30 +136,6 @@ impl<'t> UnverifiedCompact<'t> {
 /// The header of a compact JWS read, and what you require of it before the key. Its getters are
 /// the ones of [`UnverifiedHeader`], through `Deref`.
 impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
-    /// An extension of yours that `crit` may list (RFC 7515 §4.1.11), checked when verifying
-    /// once every name is known. `b64` needs no asking.
-    ///
-    /// The setters of signing do not exist here, so nothing looks required that is never checked:
-    ///
-    /// ```compile_fail,E0599
-    /// use kauthnz_jose::jws::Jws;
-    ///
-    /// let _ = Jws::verifier("")
-    ///     .compact()
-    ///     .map(|compact| compact.headers().critical_param("policy", "p"));
-    /// ```
-    ///
-    /// Nor this one when signing, where a name in `crit` comes with its parameter:
-    ///
-    /// ```compile_fail,E0599
-    /// use kauthnz_jose::jws::Jws;
-    ///
-    /// let _ = Jws::signer().compact().headers().understands("policy");
-    /// ```
-    pub fn understands(self, name: &'static str) -> Self {
-        self.with_crit(name)
-    }
-
     /// As [`UnverifiedCompact::verify`], with what was required here.
     ///
     /// ```
@@ -185,11 +183,9 @@ impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
     where
         V: Verifier,
     {
-        let (expected, mut compact) = self.into_parts();
+        let (required, compact) = self.into_parts();
 
-        compact.header.require(expected);
-
-        compact.verify(key)
+        compact.verify_requiring(key, &required)
     }
 }
 

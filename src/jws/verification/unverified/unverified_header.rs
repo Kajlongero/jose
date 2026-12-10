@@ -80,9 +80,6 @@ pub struct UnverifiedHeader {
     jwk: Option<Map<String, Value>>,
 
     extra: Map<String, Value>,
-
-    /// What the caller required of it: `typ`, `cty`, and in `crit` the names understood.
-    expected: ProtectedHeader,
 }
 
 impl UnverifiedHeader {
@@ -125,7 +122,6 @@ impl UnverifiedHeader {
             b64,
             kid,
             crit,
-            expected: ProtectedHeader::default(),
             cty: Self::take_string(&mut members, "cty").map_err(|_| CtyErrors::Invalid)?,
             jku: Self::take_string(&mut members, "jku")?,
             jwk: Self::take_object(&mut members, "jwk")?,
@@ -149,7 +145,8 @@ impl UnverifiedHeader {
         self.b64
     }
 
-    /// Empty when the header has no `crit`.
+    /// Empty when the header has no `crit`, `b64` alone otherwise: any other name is refused when
+    /// read.
     pub fn crit(&self) -> &[String] {
         &self.crit
     }
@@ -198,27 +195,17 @@ impl UnverifiedHeader {
         &self.extra
     }
 
-    pub(crate) fn require(&mut self, expected: ProtectedHeader) {
-        self.expected = expected;
-    }
-
-    /// Before the signature: every name in `crit` understood (RFC 7515 §4.1.11), the `alg` of the
-    /// key (RFC 8725 §3.1), and the `typ` and `cty` required.
-    pub(crate) fn check<V>(&self) -> Result<(), VerificationErrors>
+    /// Before the signature: the `alg` of the key (RFC 8725 §3.1), and the `typ` and `cty`
+    /// required.
+    pub(crate) fn check<V>(&self, required: &ProtectedHeader) -> Result<(), VerificationErrors>
     where
         V: Verifier,
     {
-        let understood = |name: &String| name == B64 || self.expected.crit.contains(&name.as_str());
-
-        if !self.crit.iter().all(understood) {
-            return Err(VerificationErrors::CritNotUnderstood);
-        }
-
         if self.alg != V::Alg::ALG {
             return Err(VerificationErrors::AlgMismatch);
         }
 
-        if let Some(expected) = self.expected.typ {
+        if let Some(expected) = required.typ {
             let typ = self.typ.as_deref().ok_or(VerificationErrors::TypMissing)?;
 
             if !media_type_matches(typ, expected) {
@@ -226,7 +213,7 @@ impl UnverifiedHeader {
             }
         }
 
-        if let Some(expected) = self.expected.cty {
+        if let Some(expected) = required.cty {
             let cty = self.cty.as_deref().ok_or(VerificationErrors::CtyMissing)?;
 
             if !media_type_matches(cty, expected) {
@@ -249,8 +236,8 @@ impl UnverifiedHeader {
         }
     }
 
-    /// A non-empty array of distinct names, none registered by RFC 7515 §4.1 (§4.1.11). Whether
-    /// each is understood is decided when verifying.
+    /// A non-empty array of distinct names, none registered by RFC 7515 §4.1 (§4.1.11), and each
+    /// one understood: `b64`, the one extension this crate processes.
     fn take_crit(members: &mut Map<String, Value>) -> Result<Vec<String>, CritErrors> {
         let Some(value) = members.remove("crit") else {
             return Ok(Vec::new());
@@ -273,6 +260,10 @@ impl UnverifiedHeader {
 
             if JWS_REGISTERED_PARAMS.contains(&name.as_str()) {
                 return Err(CritErrors::RegisteredParam);
+            }
+
+            if name != B64 {
+                return Err(CritErrors::NotUnderstood);
             }
 
             if names.contains(&name) {

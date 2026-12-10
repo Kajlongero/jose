@@ -1,7 +1,7 @@
 use std::fmt;
 
-/// `crit` as it came (RFC 7515 §4.1.11). Whether you understand what it lists is decided when
-/// verifying, not here.
+/// `crit` as it came (RFC 7515 §4.1.11). `b64` is the one extension this crate processes, so it
+/// is the one name `crit` may list: any other is refused here, when read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CritErrors {
     /// Not an array of strings.
@@ -12,6 +12,10 @@ pub enum CritErrors {
 
     /// Lists a name RFC 7515 §4.1 registers.
     RegisteredParam,
+
+    /// Lists an extension other than `b64`: a recipient that does not understand one must reject
+    /// the JWS (RFC 7515 §4.1.11).
+    NotUnderstood,
 
     /// Lists the same name twice.
     Duplicate,
@@ -28,6 +32,8 @@ impl fmt::Display for CritErrors {
             Self::Empty => "`crit` is empty",
 
             Self::RegisteredParam => "`crit` lists a parameter registered by JWS",
+
+            Self::NotUnderstood => "`crit` lists an extension other than `b64`",
 
             Self::Duplicate => "`crit` lists a name twice",
 

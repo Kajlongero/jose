@@ -84,17 +84,6 @@ where
 
         self
     }
-
-    /// Like [`param`](Self::param), and also listed in `crit`: a recipient that does not
-    /// understand it must reject the JWS (RFC 7515 §4.1.11).
-    pub fn critical_param<V>(mut self, name: &'static str, value: V) -> HeaderBuilder<D>
-    where
-        V: Into<String>,
-    {
-        self.header.crit.push(name);
-
-        self.param(name, value)
-    }
 }
 
 /// Both sides: what the token carries when signing, what it must carry when verifying.
@@ -189,14 +178,6 @@ impl<D> HeaderBuilder<D> {
         &self.target
     }
 
-    /// `name` in `crit` with no parameter of its own: only for a target that verifies, where
-    /// `crit` holds the names understood.
-    pub(crate) fn with_crit(mut self, name: &'static str) -> Self {
-        self.header.crit.push(name);
-
-        self
-    }
-
     pub(crate) fn into_header(self) -> ProtectedHeader {
         self.header
     }
@@ -275,23 +256,5 @@ mod tests {
             header.extra,
             [("tenant", "a".to_owned()), ("tenant", "b".to_owned())]
         );
-        assert!(header.crit.is_empty());
-    }
-
-    #[test]
-    fn critical_param_is_also_listed_in_crit() {
-        let header = headers()
-            .param("tenant", "acme")
-            .critical_param("policy", "strict")
-            .header;
-
-        assert_eq!(
-            header.extra,
-            [
-                ("tenant", "acme".to_owned()),
-                ("policy", "strict".to_owned())
-            ]
-        );
-        assert_eq!(header.crit, ["policy"]);
     }
 }

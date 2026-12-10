@@ -80,7 +80,7 @@ impl<'t> JwtBuilder<Verifying<'t>> {
     /// ```compile_fail,E0599
     /// use kauthnz_jose::jwt::Jwt;
     ///
-    /// let _ = Jwt::verifier("").map(|jwt| jwt.headers().critical_param("policy", "p"));
+    /// let _ = Jwt::verifier("").map(|jwt| jwt.headers().param("policy", "p"));
     /// ```
     pub fn headers(self) -> HeaderBuilder<Verifying<'t>> {
         HeaderBuilder::new(self.into_side())

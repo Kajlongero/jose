@@ -9,10 +9,6 @@ pub enum VerificationErrors {
     /// checked (RFC 8725 §3.1).
     AlgMismatch,
 
-    /// `crit` lists an extension that is neither `b64`, the one this library processes, nor one
-    /// passed to `understands` (RFC 7515 §4.1.11).
-    CritNotUnderstood,
-
     /// `typ` was asked for and the token has none.
     TypMissing,
 
@@ -44,10 +40,6 @@ impl fmt::Display for VerificationErrors {
             Self::CtyMismatch => f.write_str("`cty` is not the expected one"),
 
             Self::AlgMismatch => f.write_str("`alg` is not the one of the key"),
-
-            Self::CritNotUnderstood => {
-                f.write_str("`crit` lists an extension that is not understood")
-            }
         }
     }
 }
