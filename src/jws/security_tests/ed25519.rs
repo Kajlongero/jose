@@ -90,53 +90,6 @@ fn signed_with_r(point: &[u8; 32], input: &[u8]) -> [u8; 64] {
     signature
 }
 
-/// RFC 8032 §5.1.7: an `S` not below `L` is refused before any equation. `S + jL` for each `j`
-/// that still fits in 32 bytes is the same `S` once reduced, so a verifier that reduced it would
-/// take each as one more signature of the same token (§8.4).
-#[test]
-fn an_s_not_below_the_order_is_refused_though_it_is_the_same_once_reduced() {
-    let key = ed25519();
-
-    let public = key.public();
-
-    for mode in Mode::ALL {
-        let token = mode.sign(&key);
-
-        assert!(mode.verifies(&token, &public), "{mode:?}");
-
-        let (input, signature) = token.rsplit_once('.').unwrap();
-
-        let signature = base64url::decode(signature).unwrap();
-
-        let (r, s) = signature.split_at(32);
-
-        let mut larger = U512::from_le_slice(&[s, &[0; 32]].concat());
-
-        let mut forms = 0;
-
-        loop {
-            larger = larger.wrapping_add(ORDER.as_ref());
-
-            let bytes = larger.to_le_bytes();
-
-            let (low, high) = bytes.as_ref().split_at(32);
-
-            if high.iter().any(|byte| *byte != 0) {
-                break;
-            }
-
-            forms += 1;
-
-            let forged = format!("{input}.{}", base64url::encode(&[r, low].concat()));
-
-            assert!(!mode.verifies(&forged, &public), "{mode:?} S + {forms}L");
-        }
-
-        // `S < L` and `15L < 2^256`: at least fourteen always fit.
-        assert!(forms >= 14, "{mode:?} {forms}");
-    }
-}
-
 /// A strict verifier refuses an `R` of small order, which only the holder of the key can sign
 /// with. With the identity, `[S]B = R + [k]A` holds as RFC 8032 §5.1.7 writes it, and a verifier
 /// that is not strict takes it; with each of the other seven, `[8][S]B = [8]R + [8][k]A` holds,

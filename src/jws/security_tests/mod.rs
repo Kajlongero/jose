@@ -3,14 +3,13 @@
 //! and RFC 7797, and the known attacks on JOSE libraries: McLean 2015, Wycheproof).
 //!
 //! Wherever it can be done, the token is signed with the real key: a refusal then proves the rule
-//! did it, not a bad signature. Only what the unit tests of each piece do not attack already.
+//! did it, not a bad signature. Only what the unit tests of each piece and the Wycheproof vectors
+//! of `tests/jws/wycheproof` do not attack already.
 //!
 //! One file for what no algorithm changes, and one for each family of algorithms, with the
 //! attacks that only make sense for it.
 
 mod token;
-
-mod ecdsa;
 
 mod header;
 

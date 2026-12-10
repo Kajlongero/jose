@@ -14,8 +14,6 @@ use crate::jwa::MlDsa65;
 
 use crate::jwa::MlDsa87;
 
-use crate::key::Private;
-
 use ml_dsa::MlDsaParams;
 
 use super::verifier::Verifier;
@@ -97,89 +95,6 @@ where
     );
 }
 
-/// The JWS of A.1 changed: a byte of its signing input, a bit of `c̃` at the start of the
-/// signature and one of `z` in its middle, checked by another key of the set, and signatures a
-/// byte short, a byte long or empty.
-fn refuses_what_its_key_did_not_sign<V>(key: &V, other: &V, alg: &str)
-where
-    V: Verifier,
-{
-    let (input, signature) = rfc_9964_jws(alg);
-
-    let input = input.as_bytes();
-
-    let mut input_changed = input.to_vec();
-
-    input_changed[0] ^= 1;
-
-    let mut c_changed = signature.clone();
-
-    c_changed[0] ^= 1;
-
-    let mut z_changed = signature.clone();
-
-    z_changed[signature.len() / 2] ^= 1;
-
-    assert_eq!(key.verify(input, &signature), Ok(()), "{alg}");
-
-    assert_eq!(key.verify(&input_changed, &signature), REFUSED, "{alg}");
-
-    assert_eq!(key.verify(input, &c_changed), REFUSED, "{alg}");
-
-    assert_eq!(key.verify(input, &z_changed), REFUSED, "{alg}");
-
-    assert_eq!(other.verify(input, &signature), REFUSED, "{alg}");
-
-    assert_eq!(
-        key.verify(input, &signature[..signature.len() - 1]),
-        REFUSED,
-        "{alg}"
-    );
-
-    assert_eq!(
-        key.verify(input, &[signature.as_slice(), &[0]].concat()),
-        REFUSED,
-        "{alg}"
-    );
-
-    assert_eq!(key.verify(input, &[]), REFUSED, "{alg}");
-}
-
-/// The hint closes the signature: `omega` bytes of indices, then where each of the `k` rows of
-/// the set ends among them (FIPS 204 Table 1). The signature of A.1 rewritten so that a lax
-/// reader gets the same hint, and so a second signature that verifies: a byte after the last
-/// index that is not zero, and the last index written twice, its row one longer.
-fn refuses_a_hint_written_another_way<V>(key: &V, alg: &str, omega: usize, k: usize)
-where
-    V: Verifier,
-{
-    let (input, signature) = rfc_9964_jws(alg);
-
-    let indices = signature.len() - k - omega;
-
-    let last_end = usize::from(signature[signature.len() - 1]);
-
-    let row_start = usize::from(signature[signature.len() - 2]);
-
-    assert!(row_start < last_end && last_end < omega, "{alg}");
-
-    let mut padding_written = signature.clone();
-
-    padding_written[indices + omega - 1] = 1;
-
-    let mut index_repeated = signature.clone();
-
-    index_repeated[indices + last_end] = signature[indices + last_end - 1];
-
-    index_repeated[signature.len() - 1] += 1;
-
-    assert_eq!(key.verify(input.as_bytes(), &signature), Ok(()), "{alg}");
-
-    for rewritten in [padding_written, index_repeated] {
-        assert_eq!(key.verify(input.as_bytes(), &rewritten), REFUSED, "{alg}");
-    }
-}
-
 #[test]
 fn ml_dsa_44_65_and_87_verify_the_jws_of_rfc_9964_appendix_a_1() {
     verifies_the_jws_of_rfc_9964(&rfc_9964_ml_dsa_44(), "ML-DSA-44");
@@ -187,36 +102,6 @@ fn ml_dsa_44_65_and_87_verify_the_jws_of_rfc_9964_appendix_a_1() {
     verifies_the_jws_of_rfc_9964(&rfc_9964_ml_dsa_65(), "ML-DSA-65");
 
     verifies_the_jws_of_rfc_9964(&rfc_9964_ml_dsa_87(), "ML-DSA-87");
-}
-
-#[test]
-fn ml_dsa_refuses_what_its_key_did_not_sign() {
-    refuses_what_its_key_did_not_sign(
-        &rfc_9964_ml_dsa_44(),
-        &Key::<Private<MlDsa44>>::from_held(MlDsaPrivateKey::from_seed(&[7u8; 32])).public(),
-        "ML-DSA-44",
-    );
-
-    refuses_what_its_key_did_not_sign(
-        &rfc_9964_ml_dsa_65(),
-        &Key::<Private<MlDsa65>>::from_held(MlDsaPrivateKey::from_seed(&[7u8; 32])).public(),
-        "ML-DSA-65",
-    );
-
-    refuses_what_its_key_did_not_sign(
-        &rfc_9964_ml_dsa_87(),
-        &Key::<Private<MlDsa87>>::from_held(MlDsaPrivateKey::from_seed(&[7u8; 32])).public(),
-        "ML-DSA-87",
-    );
-}
-
-#[test]
-fn ml_dsa_refuses_a_hint_written_another_way() {
-    refuses_a_hint_written_another_way(&rfc_9964_ml_dsa_44(), "ML-DSA-44", 80, 4);
-
-    refuses_a_hint_written_another_way(&rfc_9964_ml_dsa_65(), "ML-DSA-65", 55, 6);
-
-    refuses_a_hint_written_another_way(&rfc_9964_ml_dsa_87(), "ML-DSA-87", 75, 8);
 }
 
 /// RFC 9964 §5: the context is empty. The key of A.1 signing its input under another context is

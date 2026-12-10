@@ -18,13 +18,7 @@ use crate::jwa::Ps256;
 
 use crate::jwa::Ps384;
 
-use crate::jwa::Ps512;
-
 use crate::jwa::Rs256;
-
-use crate::jwa::Rs384;
-
-use crate::jwa::Rs512;
 
 use serde_json::Value;
 
@@ -140,48 +134,6 @@ fn ed25519_verifies_the_jws_of_rfc_8037_appendix_a_5() {
         ),
         Ok(())
     );
-}
-
-/// TEST 3 of RFC 8032 §7.1, changed: the message, a bit of `R`, a bit of `S`, the signature of
-/// another key, and signatures a byte short, a byte long or empty.
-#[test]
-fn ed25519_refuses_what_its_key_did_not_sign() {
-    let [_, (other, _, other_signature), (public, message, signature)] = RFC_8032_TESTS;
-
-    let key = ed25519(&unhex(public));
-
-    let message = unhex(message);
-
-    let signature = unhex(signature);
-
-    let mut r_changed = signature.clone();
-
-    r_changed[0] ^= 1;
-
-    let mut s_changed = signature.clone();
-
-    s_changed[32] ^= 1;
-
-    let refused = Err(VerifierErrors::InvalidSignature);
-
-    assert_eq!(key.verify(b"\xaf\x83", &signature), refused);
-
-    assert_eq!(key.verify(&message, &r_changed), refused);
-
-    assert_eq!(key.verify(&message, &s_changed), refused);
-
-    assert_eq!(ed25519(&unhex(other)).verify(&message, &signature), refused);
-
-    assert_eq!(key.verify(&message, &unhex(other_signature)), refused);
-
-    assert_eq!(key.verify(&message, &signature[..63]), refused);
-
-    assert_eq!(
-        key.verify(&message, &[signature.as_slice(), &[0]].concat()),
-        refused
-    );
-
-    assert_eq!(key.verify(&message, &[]), refused);
 }
 
 /// RFC 6979 A.2.5: `sample` and `test` signed with SHA-256, the hash JWA pairs with P-256.
@@ -317,25 +269,8 @@ fn es256_and_es512_verify_the_jws_of_rfc_7515_appendices_a_3_and_a_4() {
     );
 }
 
-/// RFC 6979 A.2.5 `sample`, changed: the message, and the key, the one of RFC 7515 A.3.
-#[test]
-fn ecdsa_refuses_what_its_key_did_not_sign() {
-    let [(message, r, s), _] = RFC_6979_A_2_5;
-
-    let signature = [unhex(r), unhex(s)].concat();
-
-    let refused = Err(VerifierErrors::InvalidSignature);
-
-    assert_eq!(rfc_6979_a_2_5().verify(b"samplf", &signature), refused);
-
-    assert_eq!(
-        rfc_7515_a_3().verify(message.as_bytes(), &signature),
-        refused
-    );
-}
-
 /// What RFC 7518 §3.4 does not write: `R‖S` in DER, and P-521 with the zero that starts `R`
-/// dropped, as some libraries shorten it.
+/// dropped, or the zeros that start both halves, as some libraries shorten them.
 #[test]
 fn ecdsa_refuses_der_and_a_shortened_signature() {
     let [(message, r, s), _] = RFC_6979_A_2_5;
@@ -353,9 +288,13 @@ fn ecdsa_refuses_der_and_a_shortened_signature() {
 
     let r_521 = padded(r_521, 66);
 
-    assert_eq!(r_521[0], 0);
+    let s_521 = padded(s_521, 66);
 
-    let shortened = [&r_521[1..], &padded(s_521, 66)].concat();
+    assert_eq!((r_521[0], s_521[0]), (0, 0));
+
+    let shortened = [&r_521[1..], &s_521].concat();
+
+    let both_shortened = [&r_521[1..], &s_521[1..]].concat();
 
     let refused = Err(VerifierErrors::InvalidSignature);
 
@@ -365,26 +304,9 @@ fn ecdsa_refuses_der_and_a_shortened_signature() {
         rfc_6979_a_2_7().verify(message_521.as_bytes(), &shortened),
         refused
     );
-}
-
-/// CVE-2022-21449 took `R = S = 0` for any message. An `R` equal to the order of the group is zero
-/// once reduced.
-#[test]
-fn ecdsa_refuses_an_r_or_s_of_zero_or_of_the_order() {
-    let [(message, _, s), _] = RFC_6979_A_2_5;
-
-    // `q` of RFC 6979 A.2.5.
-    let order = unhex("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551");
-
-    let refused = Err(VerifierErrors::InvalidSignature);
 
     assert_eq!(
-        rfc_6979_a_2_5().verify(message.as_bytes(), &[0; 64]),
-        refused
-    );
-
-    assert_eq!(
-        rfc_6979_a_2_5().verify(message.as_bytes(), &[order, unhex(s)].concat()),
+        rfc_6979_a_2_7().verify(message_521.as_bytes(), &both_shortened),
         refused
     );
 }
@@ -459,39 +381,16 @@ fn hs256_hs384_and_hs512_verify_as_rfc_4231_says() {
     );
 }
 
-/// RFC 7515 A.1, changed: the input, a bit of the tag, another secret, and a tag cut short, made
-/// longer or empty. A cut one is the attack: compared only by the bytes it has, one byte would
-/// take 256 tries to forge.
+/// RFC 7518 §3.2: the tag is the whole HMAC, and nothing after it. The one of RFC 7515 A.1 with a
+/// byte added: Wycheproof cuts tags short, but never makes one longer.
 #[test]
-fn hmac_refuses_what_its_secret_did_not_sign() {
-    let key = rfc_7515_a_1();
-
+fn hmac_refuses_a_tag_longer_than_its_hash() {
     let tag = base64url::decode(RFC_7515_A_1_SIGNATURE).unwrap();
 
-    let mut changed = tag.clone();
-
-    changed[31] ^= 1;
-
-    let other = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32]).unwrap();
-
-    let refused = Err(VerifierErrors::InvalidSignature);
-
-    assert_eq!(key.verify(b"eyJ0eXAiOiJKV1QiLA0K", &tag), refused);
-
-    assert_eq!(key.verify(RFC_7515_A_1_INPUT, &changed), refused);
-
-    assert_eq!(other.verify(RFC_7515_A_1_INPUT, &tag), refused);
-
-    assert_eq!(key.verify(RFC_7515_A_1_INPUT, &tag[..16]), refused);
-
-    assert_eq!(key.verify(RFC_7515_A_1_INPUT, &tag[..1]), refused);
-
     assert_eq!(
-        key.verify(RFC_7515_A_1_INPUT, &[tag.as_slice(), &[0]].concat()),
-        refused
+        rfc_7515_a_1().verify(RFC_7515_A_1_INPUT, &[tag.as_slice(), &[0]].concat()),
+        Err(VerifierErrors::InvalidSignature)
     );
-
-    assert_eq!(key.verify(RFC_7515_A_1_INPUT, &[]), refused);
 }
 
 /// RFC 7515 A.2, RFC 7516 A.1.3 and A.2.3, RFC 7520 3.4, 5.1.1, 5.2.1 and 6.1.
@@ -555,61 +454,6 @@ fn rs256_and_ps384_verify_the_jws_of_rfc_7520_sections_4_1_and_4_2() {
             "eyJhbGciOiJQUzM4NCIsImtpZCI6ImJpbGJvLmJhZ2dpbnNAaG9iYml0b24uZXhhbXBsZSJ9.{payload}"
         ),
         "cu22eBqkYDKgIlTpzDXGvaFfz6WGoz7fUDcfT0kkOy42miAh2qyBzk1xEsnk2IpN6-tPid6VrklHkqsGqDqHCdP6O8TTB5dDDItllVo6_1OLPpcbUrhiUSMxbbXUvdvWXzg-UD8biiReQFlfz28zGWVsdiNAUf8ZnyPEgVFn442ZdNqiVJRmBqrYRXe8P_ijQ7p8Vdz0TTrxUeT3lm8d9shnr2lfJT8ImUjvAA2Xez2Mlp8cBE5awDzT0qI0n6uiP1aCN_2_jLAeQTlqRHtfa64QQSUmFAAjVKPbByi7xho0uTOcbH510a6GYmJUAfmWjwZ6oD4ifKo8DYM-X72Eaw",
-    );
-}
-
-/// No RFC prints these. Signed by OpenSSL 3.2.1 with the key of RFC 7515 A.2, PSS with a salt as
-/// long as the hash and MGF1 over the same one: a signer that is not ours, so a hash or a padding
-/// swapped by both sides would still be caught.
-#[test]
-fn rs384_rs512_ps256_and_ps512_verify_what_openssl_signed() {
-    verifies_as_printed(
-        &Key::<Public<Rs384>>::from_held(rsa_rfc("RFC 7515 A.2")),
-        "eyJhbGciOiJSUzM4NCJ9.eyJpc3MiOiJqb2UifQ",
-        "P1q7bTneKArFa9fvkFTGu7Ukr3rtZBiO0Z7u-SQDF-WvgbUdb7i3H8wtK6h38b7fWf80vZnQX1Ls-WZJ6gLlgpltyaDPgbIyGd5IjDEw9IdCESbUdqQzC1KM4X6aU40Es7yzRFaUPnxaq4cBnVt_ZFeE-v0UDdZX8WSGknlU6pXTqCnlFh2HFhpl7XH0hBKOaAEhwKA_20VGq3Qs0I5rZJLAHcALfpx6H11ZL3iVrZuPLh7rzp0YFjSVvWkC47ivs1UC83nVE7NpPlfxf76onllZf7UI4siMpy2XkaeJmoqS9xlQRZZQ37SvDmRensX4CY39RliLvvQMfmKaHpI5KA",
-    );
-
-    verifies_as_printed(
-        &Key::<Public<Rs512>>::from_held(rsa_rfc("RFC 7515 A.2")),
-        "eyJhbGciOiJSUzUxMiJ9.eyJpc3MiOiJqb2UifQ",
-        "Ruv700gLd6NRaP1kXhebjRM0nCyGMM5bvr2JT9mFAMjX4wX8VtmUDksYm6RfeMfk-CVpGpWbkfBbDNWdMQWSq7YRIREJVOHWgsXMzWBfIFKR9hJROQSawYe6Y9DdMIqkiTHJwG7NA_rQ0dSj46Uc8iESFFvckBI96MYtKOKSXoNxM31NkerlMo8M9V16r1ZZtD5_iuP0inP7uhHWszxgUUa8j7mJRpvWtMVI_d42UegCYxxoHB_O0By6vMykFkrH_R88NqjFATHukUswz-Us0XOFcDCs2wZyQKro6JncNmgYn2nRjGdqIW_ytGuf6OI9AqAtGiHW-ThRgUnRc1q9lA",
-    );
-
-    verifies_as_printed(
-        &Key::<Public<Ps256>>::from_held(rsa_rfc("RFC 7515 A.2")),
-        "eyJhbGciOiJQUzI1NiJ9.eyJpc3MiOiJqb2UifQ",
-        "EuRss_4EOFzklbwX29-I2o4sMs7nb_nD2slAzF10tAiZfQUzi2jsehhxqi7wqwEhPj6Gi-4gBBy6NYXHh_OFSzfF5rHVmN53QjyM2nNFhlrtmQWTgqzLg3KY1KiHsOaHREsHmkQENJqYuGTtJPushgywpxaAOvIvGXLBj3vMU4VB09JjN-dBdIJPwjMA5TatpFzHqMzB8CRXB2tevMUT7zNhH5wvQsLQ2EgDHUa8OtcFd4rcl0DvOt-C5jgxzwL1u4TQrHxh44i1hJF6EG_oq-VfAISenVc1JoJ3tdpcNbICc1w3LZWatw4nHqgg4uuQgDkfKkzRA7Szh9e2Qx1t8w",
-    );
-
-    verifies_as_printed(
-        &Key::<Public<Ps512>>::from_held(rsa_rfc("RFC 7515 A.2")),
-        "eyJhbGciOiJQUzUxMiJ9.eyJpc3MiOiJqb2UifQ",
-        "Yp_mSYBckwVFHyJlrOHqcVDS7kNKGWM7l6FWni9wvgopA_5kykWm7pkiqld5fjtQ3g_lwO_B-e-UY7qpuO-VyVSjkp3IsROgBduOekk0-9MOGWdAlqkRGEI6_e3sSaKqimKT626vfcj3XF26e8zTF0FPiOqvrd6iuGIzfDhdqcMqJe-_o4vBXUIbhVGBAMiozjtBCvEIkQy2kRLU7YpuA530MmGDROJBlXuvBvmMMnkD5G7JcZureV70n9TiwJj394No2Ie0nK1X8c_Wma25HH3K3GK9GA3ocUNyNjGY4psE4CxhRHdCxS1fc0qHoemJNYcQzhf9pStYAaXI6rpeEg",
-    );
-}
-
-/// RFC 7515 A.2, changed: the input, a bit of the signature, and the key, the one of RFC 7520 3.4.
-#[test]
-fn rsa_refuses_what_its_key_did_not_sign() {
-    let key: Key<Public<Rs256>> = Key::from_held(rsa_rfc("RFC 7515 A.2"));
-
-    let other: Key<Public<Rs256>> = Key::from_held(rsa_rfc("RFC 7520 3.4"));
-
-    let signature = base64url::decode(RFC_7515_A_2_SIGNATURE).unwrap();
-
-    let mut changed = signature.clone();
-
-    changed[255] ^= 1;
-
-    let refused = Err(VerifierErrors::InvalidSignature);
-
-    assert_eq!(key.verify(b"eyJhbGciOiJSUzI1NiJ9.", &signature), refused);
-
-    assert_eq!(key.verify(RFC_7515_A_2_INPUT.as_bytes(), &changed), refused);
-
-    assert_eq!(
-        other.verify(RFC_7515_A_2_INPUT.as_bytes(), &signature),
-        refused
     );
 }
 
