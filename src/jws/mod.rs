@@ -65,6 +65,8 @@ pub use verification::UnverifiedPayload;
 
 pub use verification::VerificationErrors;
 
+pub use verification::HeaderRequirementErrors;
+
 pub use verification::UnverifiedCompactDetached;
 
 pub use verification::UnverifiedUnencodedDetached;

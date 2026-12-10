@@ -4,6 +4,10 @@ use crate::base64url;
 
 use crate::jws::Verifier;
 
+use crate::jws::TokenType;
+
+use crate::jws::ContentType;
+
 use crate::jws::HeaderBuilder;
 
 use crate::jws::CompactErrors;
@@ -12,7 +16,7 @@ use crate::jws::VerifiedHeader;
 
 use crate::jws::VerificationErrors;
 
-use crate::header::ProtectedHeader;
+use crate::jws::HeaderRequirementErrors;
 
 use crate::jws::verification::mode::ModeErrors;
 
@@ -117,18 +121,7 @@ impl<'t, 'p> UnverifiedCompactDetached<'t, &'p [u8]> {
     where
         V: Verifier,
     {
-        self.verify_requiring(key, &ProtectedHeader::default())
-    }
-
-    fn verify_requiring<V>(
-        self,
-        key: &V,
-        required: &ProtectedHeader,
-    ) -> Result<VerifiedHeader, VerificationErrors>
-    where
-        V: Verifier,
-    {
-        self.header.check::<V>(required)?;
+        self.header.check_alg::<V>()?;
 
         let signing_input = format!(
             "{}.{}",
@@ -143,10 +136,32 @@ impl<'t, 'p> UnverifiedCompactDetached<'t, &'p [u8]> {
 }
 
 /// The header of a compact JWS whose payload travels apart, with the payload given, and what you
-/// require of it before the key. Its getters are the ones of [`UnverifiedHeader`], through
-/// `Deref`.
+/// require of it, each checked in its own step, before the key. Its getters are the ones of
+/// [`UnverifiedHeader`], through `Deref`.
 impl<'t, 'p> HeaderBuilder<UnverifiedCompactDetached<'t, &'p [u8]>> {
-    /// As [`UnverifiedCompactDetached::verify`], with what was required here.
+    /// As in [`UnverifiedCompact`]: the token must carry the `typ` of `T`, checked here.
+    ///
+    /// [`UnverifiedCompact`]: crate::jws::UnverifiedCompact
+    pub fn typ<T>(self) -> Result<Self, HeaderRequirementErrors>
+    where
+        T: TokenType,
+    {
+        self.target().header.check_typ::<T>()?;
+
+        Ok(self)
+    }
+
+    /// As `typ`, for the `cty` of `C` (RFC 7515 §4.1.10).
+    pub fn cty<C>(self) -> Result<Self, HeaderRequirementErrors>
+    where
+        C: ContentType,
+    {
+        self.target().header.check_cty::<C>()?;
+
+        Ok(self)
+    }
+
+    /// As [`UnverifiedCompactDetached::verify`], once what was required here has passed.
     ///
     /// ```
     /// use kauthnz_jose::key::Key;
@@ -180,7 +195,7 @@ impl<'t, 'p> HeaderBuilder<UnverifiedCompactDetached<'t, &'p [u8]>> {
     ///     .compact_detached()?
     ///     .payload(payload.as_bytes())
     ///     .headers()
-    ///     .typ::<AccessToken>()
+    ///     .typ::<AccessToken>()?
     ///     .verify(&key)?;
     ///
     /// assert_eq!(header.typ(), Some("at+jwt"));
@@ -190,15 +205,13 @@ impl<'t, 'p> HeaderBuilder<UnverifiedCompactDetached<'t, &'p [u8]>> {
     where
         V: Verifier,
     {
-        let (required, detached) = self.into_parts();
-
-        detached.verify_requiring(key, &required)
+        self.into_target().verify(key)
     }
 }
 
 /// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
-/// whatever chooses the key. `typ` and `cty` called on it are the requirements of
-/// [`HeaderBuilder::typ`] and [`HeaderBuilder::cty`], never the getters.
+/// whatever chooses the key. `typ` and `cty` called on it are the requirements above, never the
+/// getters.
 impl<'t, 'p> Deref for HeaderBuilder<UnverifiedCompactDetached<'t, &'p [u8]>> {
     type Target = UnverifiedHeader;
 

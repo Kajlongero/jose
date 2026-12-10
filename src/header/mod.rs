@@ -54,9 +54,9 @@ pub(crate) use b64::B64;
 
 pub(crate) use constants::MAX_HEADER_LEN;
 
-pub(crate) use crit::JWS_REGISTERED_PARAMS;
+pub(crate) use media_type::is_media_type;
 
-pub(crate) use media_type::media_type_matches;
+pub(crate) use crit::JWS_REGISTERED_PARAMS;
 
 pub(crate) use visible_ascii::is_visible_ascii;
 

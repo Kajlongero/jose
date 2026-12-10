@@ -24,29 +24,33 @@ use crate::header::CtyErrors;
 
 use crate::header::TypErrors;
 
+use crate::header::TokenType;
+
 use crate::json::parse_object;
 
 use crate::header::CritErrors;
+
+use crate::header::ContentType;
 
 use crate::header::HeaderErrors;
 
 use crate::jwa::SigningAlgorithm;
 
-use crate::header::MAX_HEADER_LEN;
+use crate::header::is_media_type;
 
-use crate::header::ProtectedHeader;
+use crate::header::MAX_HEADER_LEN;
 
 use crate::jws::VerificationErrors;
 
 use crate::jwa::TypedSigningAlgorithm;
-
-use crate::header::media_type_matches;
 
 use crate::header::HeaderDecodingErrors;
 
 use crate::header::JWS_REGISTERED_PARAMS;
 
 use super::header_read_errors::HeaderReadErrors;
+
+use super::header_requirement_errors::HeaderRequirementErrors;
 
 /// The protected header as it came: read and checked in shape, NOT authenticated. Use it to
 /// choose the key and whether to verify, never to act on it.
@@ -195,9 +199,8 @@ impl UnverifiedHeader {
         &self.extra
     }
 
-    /// Before the signature: the `alg` of the key (RFC 8725 §3.1), and the `typ` and `cty`
-    /// required.
-    pub(crate) fn check<V>(&self, required: &ProtectedHeader) -> Result<(), VerificationErrors>
+    /// Before the signature: the `alg` of the key (RFC 8725 §3.1), never the one the token picks.
+    pub(crate) fn check_alg<V>(&self) -> Result<(), VerificationErrors>
     where
         V: Verifier,
     {
@@ -205,20 +208,48 @@ impl UnverifiedHeader {
             return Err(VerificationErrors::AlgMismatch);
         }
 
-        if let Some(expected) = required.typ {
-            let typ = self.typ.as_deref().ok_or(VerificationErrors::TypMissing)?;
+        Ok(())
+    }
 
-            if !media_type_matches(typ, expected) {
-                return Err(VerificationErrors::TypMismatch);
-            }
+    /// The `typ` of `T`, with or without `application/`, whatever the case (RFC 7515 §4.1.9). A
+    /// token without one is refused (RFC 8725 §3.11).
+    pub(crate) fn check_typ<T>(&self) -> Result<(), HeaderRequirementErrors>
+    where
+        T: TokenType,
+    {
+        const { assert!(is_media_type(T::TYP), "TokenType::TYP is not a media type") };
+
+        let typ = self
+            .typ
+            .as_deref()
+            .ok_or(HeaderRequirementErrors::TypMissing)?;
+
+        if !T::matches(typ) {
+            return Err(HeaderRequirementErrors::TypMismatch);
         }
 
-        if let Some(expected) = required.cty {
-            let cty = self.cty.as_deref().ok_or(VerificationErrors::CtyMissing)?;
+        Ok(())
+    }
 
-            if !media_type_matches(cty, expected) {
-                return Err(VerificationErrors::CtyMismatch);
-            }
+    /// As [`check_typ`](Self::check_typ), for the `cty` of `C` (RFC 7515 §4.1.10).
+    pub(crate) fn check_cty<C>(&self) -> Result<(), HeaderRequirementErrors>
+    where
+        C: ContentType,
+    {
+        const {
+            assert!(
+                is_media_type(C::CTY),
+                "ContentType::CTY is not a media type"
+            )
+        };
+
+        let cty = self
+            .cty
+            .as_deref()
+            .ok_or(HeaderRequirementErrors::CtyMissing)?;
+
+        if !C::matches(cty) {
+            return Err(HeaderRequirementErrors::CtyMismatch);
         }
 
         Ok(())

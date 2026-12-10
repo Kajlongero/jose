@@ -32,6 +32,8 @@ use crate::jwa::SigningAlgorithm;
 
 use crate::jws::VerificationErrors;
 
+use crate::jws::HeaderRequirementErrors;
+
 use crate::jws::constants::MAX_TOKEN_LEN;
 
 use crate::jws::verification::mode::ModeErrors;
@@ -106,7 +108,7 @@ impl ContentType for NestedJwt {
     const CTY: &'static str = "JWT";
 }
 
-fn typ_refusal<T>(token: &str) -> Option<VerificationErrors>
+fn typ_refusal<T>(token: &str) -> Option<HeaderRequirementErrors>
 where
     T: TokenType,
 {
@@ -115,11 +117,10 @@ where
         .unwrap()
         .headers()
         .typ::<T>()
-        .verify(&rfc_7515_a_1_key())
         .err()
 }
 
-fn cty_refusal<C>(token: &str) -> Option<VerificationErrors>
+fn cty_refusal<C>(token: &str) -> Option<HeaderRequirementErrors>
 where
     C: ContentType,
 {
@@ -128,7 +129,6 @@ where
         .unwrap()
         .headers()
         .cty::<C>()
-        .verify(&rfc_7515_a_1_key())
         .err()
 }
 
@@ -298,12 +298,12 @@ fn typ_is_the_one_asked_for() {
 
     assert_eq!(
         typ_refusal::<AccessToken>(&token),
-        Some(VerificationErrors::TypMismatch)
+        Some(HeaderRequirementErrors::TypMismatch)
     );
 
     assert_eq!(
         typ_refusal::<Jwt>(&signed(r#"{"alg":"HS256"}"#)),
-        Some(VerificationErrors::TypMissing)
+        Some(HeaderRequirementErrors::TypMissing)
     );
 }
 
@@ -317,32 +317,11 @@ fn cty_is_the_one_asked_for() {
 
     assert_eq!(
         cty_refusal::<NestedJwt>(&signed(r#"{"alg":"HS256","cty":"example"}"#)),
-        Some(VerificationErrors::CtyMismatch)
+        Some(HeaderRequirementErrors::CtyMismatch)
     );
 
     assert_eq!(
         cty_refusal::<NestedJwt>(&rfc_7515_a_1_token()),
-        Some(VerificationErrors::CtyMissing)
-    );
-}
-
-/// Whatever the header lacks refuses the token before the signature: with a key that did not
-/// sign it, the error is the one of the header, never the one of the signature.
-#[test]
-fn the_header_is_refused_before_the_signature() {
-    let other = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32]).unwrap();
-
-    let token = rfc_7515_a_1_token();
-
-    let headers = || Jws::verifier(&token).compact().unwrap().headers();
-
-    assert_eq!(
-        headers().typ::<AccessToken>().verify(&other).err(),
-        Some(VerificationErrors::TypMismatch)
-    );
-
-    assert_eq!(
-        headers().cty::<NestedJwt>().verify(&other).err(),
-        Some(VerificationErrors::CtyMissing)
+        Some(HeaderRequirementErrors::CtyMissing)
     );
 }

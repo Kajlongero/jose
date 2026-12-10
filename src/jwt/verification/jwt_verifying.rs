@@ -2,13 +2,19 @@ use std::ops::Deref;
 
 use crate::jwt::Jwt;
 
+use crate::jws::TokenType;
+
 use crate::jwt::JwtBuilder;
+
+use crate::jws::ContentType;
 
 use crate::jws::UnverifiedHeader;
 
 use crate::header::HeaderBuilder;
 
 use crate::jws::UnverifiedCompact;
+
+use crate::jws::HeaderRequirementErrors;
 
 use super::unverified::UnverifiedClaims;
 
@@ -87,9 +93,33 @@ impl<'t> JwtBuilder<Verifying<'t>> {
     }
 }
 
+/// The JOSE header of the JWT, the one of the JWS it is (RFC 7519 §5), and what you require of it,
+/// each checked in its own step, before the key.
+impl<'t> HeaderBuilder<Verifying<'t>> {
+    /// As in [`UnverifiedCompact`]: the token must carry the `typ` of `T`, checked here.
+    pub fn typ<T>(self) -> Result<Self, HeaderRequirementErrors>
+    where
+        T: TokenType,
+    {
+        self.target().compact.header().check_typ::<T>()?;
+
+        Ok(self)
+    }
+
+    /// As `typ`, for the `cty` of `C` (RFC 7515 §4.1.10).
+    pub fn cty<C>(self) -> Result<Self, HeaderRequirementErrors>
+    where
+        C: ContentType,
+    {
+        self.target().compact.header().check_cty::<C>()?;
+
+        Ok(self)
+    }
+}
+
 /// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
-/// whatever chooses the key. `typ` and `cty` called on it are the requirements of
-/// [`HeaderBuilder::typ`] and [`HeaderBuilder::cty`], never the getters.
+/// whatever chooses the key. `typ` and `cty` called on it are the requirements above, never the
+/// getters.
 impl<'t> Deref for HeaderBuilder<Verifying<'t>> {
     type Target = UnverifiedHeader;
 

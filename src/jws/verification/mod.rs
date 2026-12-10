@@ -62,6 +62,8 @@ pub use compact_errors::CompactErrors;
 
 pub use verifier_errors::VerifierErrors;
 
+pub use unverified::HeaderRequirementErrors;
+
 pub use verification_errors::VerificationErrors;
 
 pub use compact_detached::UnverifiedCompactDetached;

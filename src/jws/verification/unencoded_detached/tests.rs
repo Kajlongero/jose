@@ -16,6 +16,8 @@ use crate::jws::VerifierErrors;
 
 use crate::jws::VerificationErrors;
 
+use crate::jws::HeaderRequirementErrors;
+
 use super::UnverifiedUnencodedDetached;
 
 use crate::jws::verification::mode::ModeErrors;
@@ -147,7 +149,7 @@ fn the_signature_is_only_canonical_base64url() {
     }
 }
 
-/// What `headers()` requires is checked by `verify`: the `typ` asked for (RFC 8725 §3.11), with
+/// What `headers()` requires is checked in its own step: the `typ` asked for (RFC 8725 §3.11), with
 /// `b64` in `crit`, understood without asking.
 #[test]
 fn what_headers_requires_is_checked() {
@@ -163,32 +165,13 @@ fn what_headers_requires_is_checked() {
             .headers()
     };
 
-    assert_eq!(headers().typ::<AccessToken>().verify(&key).err(), None);
-
     assert_eq!(
-        headers().typ::<Jwt>().verify(&key).err(),
-        Some(VerificationErrors::TypMismatch)
+        headers().typ::<AccessToken>().unwrap().verify(&key).err(),
+        None
     );
-}
-
-/// With a key that did not sign it, the error is the one of the header, never the one of the
-/// signature.
-#[test]
-fn the_header_is_refused_before_the_signature() {
-    let other = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32]).unwrap();
-
-    let token = access_token();
-
-    let headers = || {
-        Jws::verifier(&token)
-            .unencoded_detached()
-            .unwrap()
-            .payload(b"$.02")
-            .headers()
-    };
 
     assert_eq!(
-        headers().typ::<Jwt>().verify(&other).err(),
-        Some(VerificationErrors::TypMismatch)
+        headers().typ::<Jwt>().err(),
+        Some(HeaderRequirementErrors::TypMismatch)
     );
 }

@@ -8,8 +8,9 @@ use crate::header::protected_header::ProtectedHeader;
 
 use crate::header::media_type::is_media_type;
 
-/// The protected header: the one being made when signing, every parameter but `alg`, which comes
-/// from the key; the one required when verifying. `D` is what comes after it.
+/// The protected header: when signing, the one being made, every parameter but `alg`, which
+/// comes from the key; when verifying, the one received, held by `D`, which is what comes after
+/// it.
 pub struct HeaderBuilder<D> {
     header: ProtectedHeader,
 
@@ -84,12 +85,9 @@ where
 
         self
     }
-}
 
-/// Both sides: what the token carries when signing, what it must carry when verifying.
-impl<D> HeaderBuilder<D> {
-    /// When verifying, the token must carry it: with or without `application/`, whatever the case
-    /// (RFC 7515 §4.1.9), and a token without one is refused.
+    /// The `typ` of the token (RFC 7515 §4.1.9), read from `T` so that the verifier requires the
+    /// same literal.
     ///
     /// `T::TYP` must be a media type, or the crate that calls this does not build. `cargo
     /// check` does not catch it; `cargo build` and `cargo test` do.
@@ -182,8 +180,8 @@ impl<D> HeaderBuilder<D> {
         self.header
     }
 
-    pub(crate) fn into_parts(self) -> (ProtectedHeader, D) {
-        (self.header, self.target)
+    pub(crate) fn into_target(self) -> D {
+        self.target
     }
 }
 

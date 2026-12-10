@@ -4,6 +4,10 @@ use crate::base64url;
 
 use crate::jws::Verifier;
 
+use crate::jws::TokenType;
+
+use crate::jws::ContentType;
+
 use crate::jws::VerifiedJws;
 
 use crate::jws::HeaderBuilder;
@@ -14,7 +18,7 @@ use crate::jws::VerifiedHeader;
 
 use crate::jws::VerificationErrors;
 
-use crate::header::ProtectedHeader;
+use crate::jws::HeaderRequirementErrors;
 
 use crate::jws::verification::mode::ModeErrors;
 
@@ -96,23 +100,12 @@ impl<'t> UnverifiedCompact<'t> {
 
     /// The rule first, it needs no key: the `alg` of the token the one of the type of the key
     /// (RFC 8725 §3.1). Then the signature, over the signing input as it came (RFC 7515 §5.2). To
-    /// require `typ` or `cty`, verify through [`headers`](Self::headers).
+    /// require `typ` or `cty`, go through [`headers`](Self::headers).
     pub fn verify<V>(self, key: &V) -> Result<VerifiedJws, VerificationErrors>
     where
         V: Verifier,
     {
-        self.verify_requiring(key, &ProtectedHeader::default())
-    }
-
-    fn verify_requiring<V>(
-        self,
-        key: &V,
-        required: &ProtectedHeader,
-    ) -> Result<VerifiedJws, VerificationErrors>
-    where
-        V: Verifier,
-    {
-        self.header.check::<V>(required)?;
+        self.header.check_alg::<V>()?;
 
         key.verify(self.signing_input.as_bytes(), &self.signature)?;
 
@@ -133,10 +126,50 @@ impl<'t> UnverifiedCompact<'t> {
     }
 }
 
-/// The header of a compact JWS read, and what you require of it before the key. Its getters are
-/// the ones of [`UnverifiedHeader`], through `Deref`.
+/// The header of a compact JWS read, and what you require of it, each checked in its own step,
+/// before the key. Its getters are the ones of [`UnverifiedHeader`], through `Deref`.
 impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
-    /// As [`UnverifiedCompact::verify`], with what was required here.
+    /// The token must carry the `typ` of `T`, with or without `application/`, whatever the case
+    /// (RFC 7515 §4.1.9): checked here, and a token without one is refused (RFC 8725 §3.11).
+    ///
+    /// `T::TYP` must be a media type, as when signing, or the crate that calls this does not
+    /// build:
+    ///
+    /// ```compile_fail,E0080
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jws::TokenType;
+    ///
+    /// struct Bad;
+    ///
+    /// impl TokenType for Bad {
+    ///     const TYP: &'static str = "at jwt";
+    /// }
+    ///
+    /// let _ = Jws::verifier("")
+    ///     .compact()
+    ///     .map(|compact| compact.headers().typ::<Bad>());
+    /// ```
+    pub fn typ<T>(self) -> Result<Self, HeaderRequirementErrors>
+    where
+        T: TokenType,
+    {
+        self.target().header.check_typ::<T>()?;
+
+        Ok(self)
+    }
+
+    /// As `typ`, for the `cty` of `C` (RFC 7515 §4.1.10).
+    pub fn cty<C>(self) -> Result<Self, HeaderRequirementErrors>
+    where
+        C: ContentType,
+    {
+        self.target().header.check_cty::<C>()?;
+
+        Ok(self)
+    }
+
+    /// As [`UnverifiedCompact::verify`], once what was required here has passed.
     ///
     /// ```
     /// use kauthnz_jose::key::Key;
@@ -176,22 +209,20 @@ impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
     ///
     /// assert_eq!(kid_of(&headers), Some("2026-12"));
     ///
-    /// let jws = headers.typ::<AccessToken>().verify(&key)?;
+    /// let jws = headers.typ::<AccessToken>()?.verify(&key)?;
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn verify<V>(self, key: &V) -> Result<VerifiedJws, VerificationErrors>
     where
         V: Verifier,
     {
-        let (required, compact) = self.into_parts();
-
-        compact.verify_requiring(key, &required)
+        self.into_target().verify(key)
     }
 }
 
 /// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
-/// whatever chooses the key. `typ` and `cty` called on it are the requirements of
-/// [`HeaderBuilder::typ`] and [`HeaderBuilder::cty`], never the getters.
+/// whatever chooses the key. `typ` and `cty` called on it are the requirements above, never the
+/// getters.
 impl<'t> Deref for HeaderBuilder<UnverifiedCompact<'t>> {
     type Target = UnverifiedHeader;
 
