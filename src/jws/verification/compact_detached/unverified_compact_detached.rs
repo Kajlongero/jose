@@ -6,6 +6,8 @@ use crate::jws::Verifier;
 
 use crate::jws::TokenType;
 
+use crate::jws::Extensions;
+
 use crate::jws::ContentType;
 
 use crate::jws::HeaderBuilder;
@@ -107,12 +109,12 @@ impl<'t> UnverifiedCompactDetached<'t> {
 
 impl<'t, 'p> UnverifiedCompactDetached<'t, &'p [u8]> {
     /// Its header, with the payload given: to look at it, NOT authenticated, and to require of it
-    /// `typ` and `cty`, before the key.
+    /// `typ`, `cty` and the extensions it may list, before the key.
     pub fn headers(self) -> HeaderBuilder<Self> {
         HeaderBuilder::new(self)
     }
 
-    /// The rule of the header first, as in [`UnverifiedCompact::verify`]. Then the signature,
+    /// The rules of the header first, as in [`UnverifiedCompact::verify`]. Then the signature,
     /// over the header as it came and the payload given, encoded. Only the header comes out: the
     /// payload is yours already.
     ///
@@ -121,6 +123,8 @@ impl<'t, 'p> UnverifiedCompactDetached<'t, &'p [u8]> {
     where
         V: Verifier,
     {
+        self.header.check_crit()?;
+
         self.header.check_alg::<V>()?;
 
         let signing_input = format!(
@@ -157,6 +161,18 @@ impl<'t, 'p> HeaderBuilder<UnverifiedCompactDetached<'t, &'p [u8]>> {
         C: ContentType,
     {
         self.target().header.check_cty::<C>()?;
+
+        Ok(self)
+    }
+
+    /// As in [`UnverifiedCompact`]: the extensions of yours `crit` may list, checked here.
+    ///
+    /// [`UnverifiedCompact`]: crate::jws::UnverifiedCompact
+    pub fn extensions<E>(mut self) -> Result<Self, HeaderRequirementErrors>
+    where
+        E: Extensions,
+    {
+        self.target_mut().header.understand::<E>()?;
 
         Ok(self)
     }

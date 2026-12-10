@@ -58,6 +58,8 @@ pub(crate) use constants::MAX_HEADER_LEN;
 
 pub(crate) use media_type::is_media_type;
 
+pub(crate) use crit::assert_extension_names;
+
 pub(crate) use crit::JWS_REGISTERED_PARAMS;
 
 pub(crate) use visible_ascii::is_visible_ascii;

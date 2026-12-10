@@ -4,6 +4,8 @@ use crate::jwt::Jwt;
 
 use crate::jws::TokenType;
 
+use crate::jws::Extensions;
+
 use crate::jwt::JwtBuilder;
 
 use crate::jws::ContentType;
@@ -79,7 +81,8 @@ impl<'t> JwtBuilder<Verifying<'t>> {
         &self.side().claims
     }
 
-    /// Its header: to look at it, NOT authenticated (`kid`), and to require of it `typ` and `cty`.
+    /// Its header: to look at it, NOT authenticated (`kid`), and to require of it `typ`, `cty` and
+    /// the extensions it may list.
     ///
     /// The setters of signing do not exist here, so nothing looks required that is never checked:
     ///
@@ -112,6 +115,17 @@ impl<'t> HeaderBuilder<Verifying<'t>> {
         C: ContentType,
     {
         self.target().compact.header().check_cty::<C>()?;
+
+        Ok(self)
+    }
+
+    /// As in [`UnverifiedCompact`]: the extensions of yours `crit` may list, checked here. A JWT
+    /// may carry them: its JOSE header follows the rules of the JWS it is (RFC 7519 §5).
+    pub fn extensions<E>(mut self) -> Result<Self, HeaderRequirementErrors>
+    where
+        E: Extensions,
+    {
+        self.target_mut().compact.header_mut().understand::<E>()?;
 
         Ok(self)
     }

@@ -30,6 +30,8 @@ use crate::json::parse_object;
 
 use crate::header::CritErrors;
 
+use crate::header::Extensions;
+
 use crate::header::ContentType;
 
 use crate::header::HeaderErrors;
@@ -48,6 +50,8 @@ use crate::header::HeaderDecodingErrors;
 
 use crate::header::JWS_REGISTERED_PARAMS;
 
+use crate::header::assert_extension_names;
+
 use super::header_read_errors::HeaderReadErrors;
 
 use super::header_requirement_errors::HeaderRequirementErrors;
@@ -64,6 +68,10 @@ pub struct UnverifiedHeader {
     b64: bool,
 
     crit: Vec<String>,
+
+    /// The extensions `crit` lists, `b64` aside, still to be understood: each one leaves when
+    /// `understand` finds it. One left when verifying refuses the token (RFC 7515 §4.1.11).
+    extensions: Vec<String>,
 
     typ: Option<String>,
 
@@ -117,6 +125,8 @@ impl UnverifiedHeader {
 
         let b64 = Self::take_b64(&mut members, &crit)?;
 
+        let extensions = crit.iter().filter(|name| *name != B64).cloned().collect();
+
         let kid = Self::take_string(&mut members, "kid")?
             .map(Kid::read)
             .transpose()?;
@@ -126,6 +136,7 @@ impl UnverifiedHeader {
             b64,
             kid,
             crit,
+            extensions,
             cty: Self::take_string(&mut members, "cty").map_err(|_| CtyErrors::Invalid)?,
             jku: Self::take_string(&mut members, "jku")?,
             jwk: Self::take_object(&mut members, "jwk")?,
@@ -149,8 +160,7 @@ impl UnverifiedHeader {
         self.b64
     }
 
-    /// Empty when the header has no `crit`, `b64` alone otherwise: any other name is refused when
-    /// read.
+    /// As it came: `b64` and the extensions. Empty when the header has no `crit`.
     pub fn crit(&self) -> &[String] {
         &self.crit
     }
@@ -197,6 +207,33 @@ impl UnverifiedHeader {
     /// Every member RFC 7515 §4.1 doesn't register, nor `b64`.
     pub fn extra(&self) -> &Map<String, Value> {
         &self.extra
+    }
+
+    /// Each extension `E` names leaves; one left means the JWS is invalid (RFC 7515 §4.1.11). A
+    /// name of `E` the token doesn't list is fine: to understand one is not to require it.
+    pub(crate) fn understand<E>(&mut self) -> Result<(), HeaderRequirementErrors>
+    where
+        E: Extensions,
+    {
+        const { assert_extension_names(E::NAMES) };
+
+        self.extensions
+            .retain(|extension| !E::NAMES.contains(&extension.as_str()));
+
+        if !self.extensions.is_empty() {
+            return Err(HeaderRequirementErrors::CritNotUnderstood);
+        }
+
+        Ok(())
+    }
+
+    /// Before the signature: an extension nobody understood is still here.
+    pub(crate) fn check_crit(&self) -> Result<(), VerificationErrors> {
+        if !self.extensions.is_empty() {
+            return Err(VerificationErrors::CritNotUnderstood);
+        }
+
+        Ok(())
     }
 
     /// Before the signature: the `alg` of the key (RFC 8725 §3.1), never the one the token picks.
@@ -267,8 +304,8 @@ impl UnverifiedHeader {
         }
     }
 
-    /// A non-empty array of distinct names, none registered by RFC 7515 §4.1 (§4.1.11), and each
-    /// one understood: `b64`, the one extension this crate processes.
+    /// A non-empty array of distinct names, none registered by RFC 7515 §4.1 (§4.1.11). Whether
+    /// each is understood is decided after reading.
     fn take_crit(members: &mut Map<String, Value>) -> Result<Vec<String>, CritErrors> {
         let Some(value) = members.remove("crit") else {
             return Ok(Vec::new());
@@ -291,10 +328,6 @@ impl UnverifiedHeader {
 
             if JWS_REGISTERED_PARAMS.contains(&name.as_str()) {
                 return Err(CritErrors::RegisteredParam);
-            }
-
-            if name != B64 {
-                return Err(CritErrors::NotUnderstood);
             }
 
             if names.contains(&name) {

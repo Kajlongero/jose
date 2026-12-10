@@ -6,6 +6,8 @@ use crate::jws::Verifier;
 
 use crate::jws::TokenType;
 
+use crate::jws::Extensions;
+
 use crate::jws::ContentType;
 
 use crate::jws::VerifiedJws;
@@ -82,8 +84,13 @@ impl<'t> UnverifiedCompact<'t> {
         &self.header
     }
 
-    /// Its header: to look at it, NOT authenticated, and to require of it `typ` and `cty`, before
-    /// the key.
+    /// For a JWT, whose `extensions` step records here what it understood.
+    pub(crate) fn header_mut(&mut self) -> &mut UnverifiedHeader {
+        &mut self.header
+    }
+
+    /// Its header: to look at it, NOT authenticated, and to require of it `typ`, `cty` and the
+    /// extensions it may list, before the key.
     ///
     /// The setters of signing do not exist here, so nothing looks required that is never checked:
     ///
@@ -98,13 +105,17 @@ impl<'t> UnverifiedCompact<'t> {
         HeaderBuilder::new(self)
     }
 
-    /// The rule first, it needs no key: the `alg` of the token the one of the type of the key
+    /// The rules first, none needs the key: every extension in `crit` understood (RFC 7515
+    /// §4.1.11), here only `b64`, and the `alg` of the token the one of the type of the key
     /// (RFC 8725 §3.1). Then the signature, over the signing input as it came (RFC 7515 §5.2). To
-    /// require `typ` or `cty`, go through [`headers`](Self::headers).
+    /// require `typ` or `cty`, or to understand an extension of yours, go through
+    /// [`headers`](Self::headers).
     pub fn verify<V>(self, key: &V) -> Result<VerifiedJws, VerificationErrors>
     where
         V: Verifier,
     {
+        self.header.check_crit()?;
+
         self.header.check_alg::<V>()?;
 
         key.verify(self.signing_input.as_bytes(), &self.signature)?;
@@ -165,6 +176,53 @@ impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
         C: ContentType,
     {
         self.target().header.check_cty::<C>()?;
+
+        Ok(self)
+    }
+
+    /// The extensions of yours `crit` may list (RFC 7515 §4.1.11), checked here: each one the
+    /// token lists must be one `E` names, and `E` may name more, since to understand one is not to
+    /// require it. `b64` needs no asking. Without this step, `verify` refuses any other extension.
+    ///
+    /// The names of `E` follow the rules of a name marked critical when signing, or the crate that
+    /// calls this does not build:
+    ///
+    /// ```compile_fail,E0080
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jws::Extensions;
+    ///
+    /// struct Bad;
+    ///
+    /// impl Extensions for Bad {
+    ///     const NAMES: &'static [&'static str] = &["alg"];
+    /// }
+    ///
+    /// let _ = Jws::verifier("")
+    ///     .compact()
+    ///     .map(|compact| compact.headers().extensions::<Bad>());
+    /// ```
+    ///
+    /// Nor does it exist when signing, where a name in `crit` comes with its parameter:
+    ///
+    /// ```compile_fail,E0599
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jws::Extensions;
+    ///
+    /// struct Policies;
+    ///
+    /// impl Extensions for Policies {
+    ///     const NAMES: &'static [&'static str] = &["policy"];
+    /// }
+    ///
+    /// let _ = Jws::signer().compact().headers().extensions::<Policies>();
+    /// ```
+    pub fn extensions<E>(mut self) -> Result<Self, HeaderRequirementErrors>
+    where
+        E: Extensions,
+    {
+        self.target_mut().header.understand::<E>()?;
 
         Ok(self)
     }

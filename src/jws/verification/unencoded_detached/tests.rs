@@ -8,7 +8,11 @@ use crate::jwa::Hs256;
 
 use crate::key::Secret;
 
+use crate::jws::Signer;
+
 use crate::jws::TokenType;
+
+use crate::jws::Extensions;
 
 use crate::jws::CompactErrors;
 
@@ -173,5 +177,59 @@ fn what_headers_requires_is_checked() {
     assert_eq!(
         headers().typ::<Jwt>().err(),
         Some(HeaderRequirementErrors::TypMismatch)
+    );
+}
+
+/// The extension of the example of RFC 7515 §4.1.11.
+struct Exp;
+
+impl Extensions for Exp {
+    const NAMES: &'static [&'static str] = &["exp"];
+}
+
+/// Signed by hand with the key of RFC 7515 A.1: the header as written, `$.02` left out and signed
+/// as it is.
+fn signed_apart(header: &str) -> String {
+    let header = base64url::encode(header.as_bytes());
+
+    let mut input = format!("{header}.").into_bytes();
+
+    input.extend_from_slice(b"$.02");
+
+    let signature = rfc_7515_a_1_key().sign(&input).unwrap();
+
+    format!("{header}..{}", base64url::encode(&signature))
+}
+
+/// RFC 7515 §4.1.11 in this mode too: an extension next to `b64` is verified only once
+/// understood; `b64` needs no asking.
+#[test]
+fn an_extension_is_verified_only_once_understood() {
+    let key = rfc_7515_a_1_key();
+
+    let token =
+        signed_apart(r#"{"alg":"HS256","b64":false,"crit":["b64","exp"],"exp":1363284000}"#);
+
+    let headers = || {
+        Jws::verifier(&token)
+            .unencoded_detached()
+            .unwrap()
+            .payload(b"$.02")
+            .headers()
+    };
+
+    assert_eq!(
+        refusal_of(&token, b"$.02"),
+        Some(VerificationErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        headers().verify(&key).err(),
+        Some(VerificationErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        headers().extensions::<Exp>().unwrap().verify(&key).err(),
+        None
     );
 }

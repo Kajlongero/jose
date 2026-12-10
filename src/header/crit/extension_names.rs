@@ -2,8 +2,34 @@ use crate::header::visible_ascii::is_visible_ascii;
 
 use crate::header::constants::RESERVED_HEADER_PARAMS;
 
+/// The names of an `Extensions`, checked when building: the ones signing lets you mark critical.
+/// Each rule fails with its own message.
+pub(crate) const fn assert_extension_names(names: &[&str]) {
+    assert!(
+        !names.is_empty(),
+        "Extensions::NAMES is empty: an empty `crit` is refused (RFC 7515 §4.1.11)"
+    );
+
+    assert!(no_empty_name(names), "Extensions::NAMES has an empty name");
+
+    assert!(
+        only_visible_ascii(names),
+        "Extensions::NAMES has a name with a character other than visible ASCII"
+    );
+
+    assert!(
+        no_reserved_name(names),
+        "Extensions::NAMES has a reserved name: registered for JWS, JWE or JWA, or `b64`"
+    );
+
+    assert!(
+        no_repeated_name(names),
+        "Extensions::NAMES has a name twice"
+    );
+}
+
 /// As `ExtraParamErrors::EmptyName` when signing.
-pub(crate) const fn no_empty_name(names: &[&str]) -> bool {
+const fn no_empty_name(names: &[&str]) -> bool {
     let mut rest = names;
 
     while let [name, tail @ ..] = rest {
@@ -18,7 +44,7 @@ pub(crate) const fn no_empty_name(names: &[&str]) -> bool {
 }
 
 /// As `ExtraParamErrors::CharNotAllowedInName` when signing.
-pub(crate) const fn only_visible_ascii(names: &[&str]) -> bool {
+const fn only_visible_ascii(names: &[&str]) -> bool {
     let mut rest = names;
 
     while let [name, tail @ ..] = rest {
@@ -33,7 +59,7 @@ pub(crate) const fn only_visible_ascii(names: &[&str]) -> bool {
 }
 
 /// As `ExtraParamErrors::Reserved` when signing.
-pub(crate) const fn no_reserved_name(names: &[&str]) -> bool {
+const fn no_reserved_name(names: &[&str]) -> bool {
     let mut rest = names;
 
     while let [name, tail @ ..] = rest {
@@ -48,7 +74,7 @@ pub(crate) const fn no_reserved_name(names: &[&str]) -> bool {
 }
 
 /// As `ExtraParamErrors::Duplicate` when signing.
-pub(crate) const fn no_repeated_name(names: &[&str]) -> bool {
+const fn no_repeated_name(names: &[&str]) -> bool {
     let mut rest = names;
 
     while let [name, tail @ ..] = rest {

@@ -165,6 +165,11 @@ impl<D> HeaderBuilder<D> {
         &self.0
     }
 
+    /// For a step that checks what was received and records what it understood.
+    pub(crate) fn target_mut(&mut self) -> &mut D {
+        &mut self.0
+    }
+
     pub(crate) fn into_target(self) -> D {
         self.0
     }

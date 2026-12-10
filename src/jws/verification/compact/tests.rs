@@ -20,11 +20,15 @@ use crate::jws::Verifier;
 
 use crate::jws::TokenType;
 
+use crate::jws::Extensions;
+
 use crate::jws::ContentType;
 
 use super::UnverifiedCompact;
 
 use crate::jws::CompactErrors;
+
+use crate::jws::HeaderBuilder;
 
 use crate::jws::VerifierErrors;
 
@@ -106,6 +110,29 @@ struct NestedJwt;
 
 impl ContentType for NestedJwt {
     const CTY: &'static str = "JWT";
+}
+
+/// The extension of the example of RFC 7515 §4.1.11.
+struct Exp;
+
+impl Extensions for Exp {
+    const NAMES: &'static [&'static str] = &["exp"];
+}
+
+struct Policy;
+
+impl Extensions for Policy {
+    const NAMES: &'static [&'static str] = &["policy"];
+}
+
+struct ExpAndPolicy;
+
+impl Extensions for ExpAndPolicy {
+    const NAMES: &'static [&'static str] = &["exp", "policy"];
+}
+
+fn headers_of(token: &str) -> HeaderBuilder<UnverifiedCompact<'_>> {
+    Jws::verifier(token).compact().unwrap().headers()
 }
 
 fn typ_refusal<T>(token: &str) -> Option<HeaderRequirementErrors>
@@ -323,5 +350,90 @@ fn cty_is_the_one_asked_for() {
     assert_eq!(
         cty_refusal::<NestedJwt>(&rfc_7515_a_1_token()),
         Some(HeaderRequirementErrors::CtyMissing)
+    );
+}
+
+/// RFC 7515 §4.1.11, with the `exp` of its example: every extension the token lists understood,
+/// not one of them; understanding more than it lists is fine, since it requires nothing.
+#[test]
+fn crit_takes_the_extensions_you_understand() {
+    let key = rfc_7515_a_1_key();
+
+    let exp = signed(r#"{"alg":"HS256","crit":["exp"],"exp":1363284000}"#);
+
+    let both = signed(r#"{"alg":"HS256","crit":["exp","policy"],"exp":1363284000,"policy":"p"}"#);
+
+    let none = signed(r#"{"alg":"HS256"}"#);
+
+    assert_eq!(
+        headers_of(&exp)
+            .extensions::<Exp>()
+            .unwrap()
+            .verify(&key)
+            .err(),
+        None
+    );
+
+    assert_eq!(
+        headers_of(&exp).extensions::<Policy>().err(),
+        Some(HeaderRequirementErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        headers_of(&both).extensions::<Exp>().err(),
+        Some(HeaderRequirementErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        headers_of(&both)
+            .extensions::<ExpAndPolicy>()
+            .unwrap()
+            .verify(&key)
+            .err(),
+        None
+    );
+
+    assert_eq!(
+        headers_of(&none)
+            .extensions::<ExpAndPolicy>()
+            .unwrap()
+            .verify(&key)
+            .err(),
+        None
+    );
+}
+
+/// RFC 7515 §4.1.11: an extension nobody understood refuses a token whose signature is good, with
+/// or without `headers`, and before the signature is looked at; `b64`, the one this crate
+/// processes, needs no asking.
+#[test]
+fn an_extension_nobody_understood_refuses_the_token() {
+    let key = rfc_7515_a_1_key();
+
+    let other = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32]).unwrap();
+
+    let exp = signed(r#"{"alg":"HS256","crit":["exp"],"exp":1363284000}"#);
+
+    assert_eq!(
+        refusal_of(&exp, &key),
+        Some(VerificationErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        headers_of(&exp).verify(&key).err(),
+        Some(VerificationErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        refusal_of(&exp, &other),
+        Some(VerificationErrors::CritNotUnderstood)
+    );
+
+    assert_eq!(
+        refusal_of(
+            &signed(r#"{"alg":"HS256","b64":true,"crit":["b64"]}"#),
+            &key
+        ),
+        None
     );
 }

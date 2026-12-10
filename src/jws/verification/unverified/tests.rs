@@ -68,6 +68,16 @@ fn reads_the_header_of_rfc_8037_appendix_a_4() {
     assert_eq!(header.alg(), SigningAlgorithm::Ed25519);
 }
 
+/// The example of RFC 7515 §4.1.11: what `crit` lists stays in the header with its value.
+#[test]
+fn reads_the_crit_example_of_rfc_7515_section_4_1_11() {
+    let header = read(r#"{"alg":"ES256","crit":["exp"],"exp":1363284000}"#).unwrap();
+
+    assert_eq!(header.crit(), ["exp"]);
+
+    assert_eq!(header.extra().get("exp"), Some(&1_363_284_000.into()));
+}
+
 #[test]
 fn every_registered_parameter_is_read_into_its_place() {
     let header = read(
@@ -191,8 +201,7 @@ fn an_alg_missing_not_a_string_or_unknown_is_refused() {
     ]);
 }
 
-/// RFC 7515 §4.1.11. Its own example, `exp`, is an extension this crate does not process: refused
-/// when read, whatever the signature.
+/// RFC 7515 §4.1.11.
 #[test]
 fn a_crit_that_breaks_its_rules_is_refused() {
     refused([
@@ -207,12 +216,12 @@ fn a_crit_that_breaks_its_rules_is_refused() {
             CritErrors::RegisteredParam.into(),
         ),
         (
-            r#"{"alg":"ES256","crit":["exp"],"exp":1363284000}"#,
-            CritErrors::NotUnderstood.into(),
+            r#"{"alg":"HS256","crit":["exp","exp"],"exp":1}"#,
+            CritErrors::Duplicate.into(),
         ),
         (
-            r#"{"alg":"HS256","b64":true,"crit":["b64","b64"]}"#,
-            CritErrors::Duplicate.into(),
+            r#"{"alg":"HS256","crit":["exp"]}"#,
+            CritErrors::MissingParam.into(),
         ),
         (
             r#"{"alg":"HS256","crit":["b64"]}"#,
@@ -228,6 +237,10 @@ fn b64_false_needs_crit_and_true_does_not() {
     refused([
         (
             r#"{"alg":"HS256","b64":false}"#,
+            B64Errors::WithoutCrit.into(),
+        ),
+        (
+            r#"{"alg":"HS256","b64":false,"crit":["exp"],"exp":1}"#,
             B64Errors::WithoutCrit.into(),
         ),
         (
