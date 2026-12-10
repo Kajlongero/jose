@@ -4,3 +4,5 @@
 mod support;
 
 mod ed25519;
+
+mod ecdsa;
