@@ -1,4 +1,17 @@
+mod entry;
+
 mod claims;
+
+mod signing;
+
+mod jwt_builder;
+
+mod verification;
+
+#[cfg(test)]
+mod security_tests;
+
+pub use entry::Jwt;
 
 pub use claims::JwtId;
 
@@ -7,6 +20,8 @@ pub use claims::Issuer;
 pub use claims::Subject;
 
 pub use claims::Audience;
+
+pub use signing::Signing;
 
 pub use claims::ClaimName;
 
@@ -20,6 +35,16 @@ pub use claims::SubErrors;
 
 pub use claims::NumericDate;
 
+pub use jwt_builder::JwtBuilder;
+
+pub use verification::Verifying;
+
 pub use claims::ExtraClaimErrors;
 
 pub use claims::NumericDateErrors;
+
+pub use verification::JwtReadErrors;
+
+pub use verification::UnverifiedClaims;
+
+pub use verification::ClaimsReadErrors;

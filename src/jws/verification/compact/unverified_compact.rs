@@ -71,6 +71,11 @@ impl<'t> UnverifiedCompact<'t> {
         &self.payload
     }
 
+    /// For a JWT, which holds this token and looks at its header through its own `headers`.
+    pub(crate) fn header(&self) -> &UnverifiedHeader {
+        &self.header
+    }
+
     /// Its header: to look at it, NOT authenticated, and to require of it `typ`, `cty` and the
     /// extensions of yours `crit` may list, before the key.
     pub fn headers(self) -> HeaderBuilder<Self> {

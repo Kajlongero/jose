@@ -92,3 +92,5 @@ pub use crate::header::HeaderBuilder;
 pub use crate::header::ExtraParamErrors;
 
 pub use crate::header::HeaderDecodingErrors;
+
+pub(crate) use constants::MAX_TOKEN_LEN;

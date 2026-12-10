@@ -12,9 +12,9 @@ use super::strict_map::StrictMap;
 
 use super::strict_object::StrictObject;
 
-/// A JSON object with no member name repeated at its top level: every JOSE header and the claims
-/// of a JWT. `max_len` is checked before anything is parsed, and a malformed input is refused as
-/// malformed even when it also repeats a name.
+/// A JSON object with no member name repeated at its top level: every JOSE header. `max_len` is
+/// checked before anything is parsed, and a malformed input is refused as malformed even when it
+/// also repeats a name.
 pub(crate) fn parse_object(bytes: &[u8], max_len: usize) -> Result<Map<String, Value>, JsonErrors> {
     if bytes.len() > max_len {
         return Err(JsonErrors::TooLarge);
@@ -34,7 +34,8 @@ pub(crate) fn parse_object(bytes: &[u8], max_len: usize) -> Result<Map<String, V
 }
 
 /// Like `parse_object`, with no name repeated in any object nested inside either, arrays
-/// included: a JWK Set, where each key is a nested object.
+/// included: a JWK Set, where each key is a nested object, and the claims set of a JWT, whose
+/// extra claims nest (`cnf`, `act`), so that no two parsers read a different `jkt`.
 pub(crate) fn parse_object_deep(
     bytes: &[u8],
     max_len: usize,
