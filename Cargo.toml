@@ -18,6 +18,15 @@ version = "1.0.229"
 [dependencies.serde_json]
 version = "1.0.154"
 
+# Whether a StringOrURI with a `:` is a URI (RFC 7519 §2), by the grammar of RFC 3986 and not by
+# the URL Standard of WHATWG, which takes spaces, bare non-ASCII and a `%` with no hex digits.
+# `UriStr` needs no allocation. `memchr` for the search of its delimiters: already in the tree
+# through serde_json.
+[dependencies.iri-string]
+version = "0.7.15"
+default-features = false
+features = ["memchr"]
+
 # Constant time with respect to the contents, for the secret members of a JWK.
 [dependencies.base64ct]
 version = "1.8.3"
