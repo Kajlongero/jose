@@ -5,4 +5,6 @@ mod support;
 
 mod ed25519;
 
+mod hmac;
+
 mod ecdsa;
