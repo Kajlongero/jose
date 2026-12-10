@@ -60,6 +60,27 @@ fn any_byte_of_the_payload_is_signed_as_it_is() {
     );
 }
 
+/// `b64` goes in `crit` whatever the caller put there, and first (RFC 7797 §6).
+#[test]
+fn b64_is_critical_next_to_the_params_of_the_caller() {
+    let header = ProtectedHeader {
+        crit: vec!["policy"],
+        extra: vec![("policy", "strict".to_owned())],
+        ..ProtectedHeader::default()
+    };
+
+    let token = UnencodedDetachedSigning::new(header, b"{}".to_vec())
+        .sign(&rfc_7515_a_1())
+        .unwrap();
+
+    let (header, _) = token.split_once('.').unwrap();
+
+    assert_eq!(
+        base64url::decode(header).unwrap(),
+        br#"{"alg":"HS256","b64":false,"crit":["b64","policy"],"policy":"strict"}"#
+    );
+}
+
 /// The header made by `headers()` is the one signed, with `b64` next to it; without it, only `alg`
 /// and `b64`, and the token is the one of RFC 7797 §4.2.
 #[test]

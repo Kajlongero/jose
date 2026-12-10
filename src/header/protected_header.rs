@@ -36,14 +36,19 @@ pub struct ProtectedHeader {
 
     pub(crate) x5t_s256: Option<[u8; 32]>,
 
+    /// The names marked critical, each with its `extra` entry. The ones a received token lists
+    /// are kept by its header, never here.
+    pub(crate) crit: Vec<&'static str>,
+
     /// A `Vec` and not a map, so that a repeated name is refused when signing instead of
     /// silently overwritten.
     pub(crate) extra: Vec<(&'static str, String)>,
 }
 
 impl ProtectedHeader {
-    /// Every rule on what the caller set. The `kid` follows the rules of a JWK's own, so this
-    /// crate never signs one it would refuse to read. The error is the one of whoever signs:
+    /// Every rule on what the caller set. `crit` needs none of its own: it only holds names
+    /// pushed together with their `extra` entry. The `kid` follows the rules of a JWK's own, so
+    /// this crate never signs one it would refuse to read. The error is the one of whoever signs:
     /// this module only knows the three owners of the rules.
     pub(crate) fn validate<E>(&self) -> Result<(), E>
     where

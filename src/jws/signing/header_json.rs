@@ -63,12 +63,20 @@ pub(crate) fn header_json(
         );
     }
 
+    let mut crit = Vec::new();
+
     // `true` is the default and is never written (RFC 7797 §3). `false` goes in `crit` as well,
     // so that whoever does not know `b64` refuses the JWS instead of misreading it (§6).
     if !b64 {
         members.insert("b64", Member::Bool(false));
 
-        members.insert("crit", Member::List(vec!["b64"]));
+        crit.push("b64");
+    }
+
+    crit.extend(header.crit.iter().copied());
+
+    if !crit.is_empty() {
+        members.insert("crit", Member::List(crit));
     }
 
     for (name, value) in &header.extra {

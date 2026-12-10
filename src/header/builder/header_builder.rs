@@ -79,6 +79,18 @@ where
         self
     }
 
+    /// Like [`param`](Self::param), and also listed in `crit`: a recipient that does not
+    /// understand it must reject the JWS (RFC 7515 §4.1.11). Its name follows the rules of an
+    /// [`Extensions`](crate::header::Extensions), so a verifier can always name it.
+    pub fn critical_param<V>(mut self, name: &'static str, value: V) -> HeaderBuilder<D>
+    where
+        V: Into<String>,
+    {
+        self.0.header_mut().crit.push(name);
+
+        self.param(name, value)
+    }
+
     /// The `typ` of the token (RFC 7515 §4.1.9), read from `T` so that the verifier requires the
     /// same literal.
     ///
@@ -259,5 +271,24 @@ mod tests {
             header.extra,
             [("tenant", "a".to_owned()), ("tenant", "b".to_owned())]
         );
+        assert!(header.crit.is_empty());
+    }
+
+    #[test]
+    fn critical_param_is_also_listed_in_crit() {
+        let header = headers()
+            .param("tenant", "acme")
+            .critical_param("policy", "strict")
+            .into_target()
+            .0;
+
+        assert_eq!(
+            header.extra,
+            [
+                ("tenant", "acme".to_owned()),
+                ("policy", "strict".to_owned())
+            ]
+        );
+        assert_eq!(header.crit, ["policy"]);
     }
 }

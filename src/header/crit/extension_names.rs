@@ -132,9 +132,11 @@ mod tests {
         no_empty_name(&names) && only_visible_ascii(&names) && no_reserved_name(&names)
     }
 
-    /// The parameter a name marked critical comes with, by the rules of signing.
+    /// What `critical_param` leaves in the header.
     fn markable_critical(name: &'static str) -> bool {
         let header = ProtectedHeader {
+            crit: vec![name],
+
             extra: vec![(name, "value".to_owned())],
 
             ..ProtectedHeader::default()

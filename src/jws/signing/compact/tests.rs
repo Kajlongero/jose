@@ -127,6 +127,7 @@ fn every_parameter_of_the_header_is_written_by_its_registered_name() {
         x5c: Some(vec![vec![0xfb, 0xff]]),
         x5t: Some([0xfb; 20]),
         x5t_s256: Some([0xfb; 32]),
+        crit: vec!["policy"],
         extra: vec![
             ("tenant", "acme".to_owned()),
             ("policy", "strict".to_owned()),
@@ -140,7 +141,7 @@ fn every_parameter_of_the_header_is_written_by_its_registered_name() {
     assert_eq!(
         signed_header(&token),
         concat!(
-            r#"{"alg":"HS256","cty":"JWT","jku":"https://example.com/jwks","#,
+            r#"{"alg":"HS256","crit":["policy"],"cty":"JWT","jku":"https://example.com/jwks","#,
             r#""kid":"k1","policy":"strict","tenant":"acme","typ":"at+jwt","x5c":["+/8="],"#,
             r#""x5t":"-_v7-_v7-_v7-_v7-_v7-_v7-_s","#,
             r#""x5t#S256":"-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_v7-_s","#,
@@ -202,7 +203,7 @@ fn the_header_built_is_the_one_signed() {
         .compact()
         .headers()
         .kid("k1")
-        .param("policy", "strict")
+        .critical_param("policy", "strict")
         .payload("{}")
         .sign(&key)
         .unwrap();
@@ -211,7 +212,7 @@ fn the_header_built_is_the_one_signed() {
 
     assert_eq!(
         signed_header(&with_headers),
-        r#"{"alg":"HS256","kid":"k1","policy":"strict"}"#
+        r#"{"alg":"HS256","crit":["policy"],"kid":"k1","policy":"strict"}"#
     );
 
     assert_eq!(signed_header(&without), r#"{"alg":"HS256"}"#);
