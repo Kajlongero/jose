@@ -13,3 +13,5 @@ mod ecdsa;
 
 #[cfg(feature = "ml-dsa")]
 mod ml_dsa;
+
+mod json_web_signature;
