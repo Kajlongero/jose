@@ -10,3 +10,6 @@ mod rsa;
 mod hmac;
 
 mod ecdsa;
+
+#[cfg(feature = "ml-dsa")]
+mod ml_dsa;
