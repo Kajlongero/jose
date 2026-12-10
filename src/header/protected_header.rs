@@ -14,8 +14,11 @@ use crate::header::visible_ascii::is_visible_ascii;
 /// What the caller puts in the protected header, or requires of it when verifying. `alg` is not
 /// here: it comes from the key. Neither are `b64` and its `crit` entry: they come from the
 /// serialization.
+///
+/// `pub` only so that the sealed trait of the signing targets can name it: its module can't be
+/// named from outside the crate.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct ProtectedHeader {
+pub struct ProtectedHeader {
     pub(crate) typ: Option<&'static str>,
 
     pub(crate) cty: Option<&'static str>,

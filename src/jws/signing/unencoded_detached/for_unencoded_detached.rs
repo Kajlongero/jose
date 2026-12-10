@@ -1,5 +1,7 @@
 use crate::header::HeaderBuilder;
 
+use crate::header::ProtectedHeader;
+
 use crate::header::targets::Sealed;
 
 use crate::header::targets::HeaderTarget;
@@ -23,11 +25,11 @@ use super::unencoded_detached_signing::UnencodedDetachedSigning;
 ///
 /// let _ = Jws::signer().unencoded_detached().headers().kid("k1").sign(&key);
 /// ```
-pub struct ForUnencodedDetached(());
+pub struct ForUnencodedDetached(ProtectedHeader);
 
 impl ForUnencodedDetached {
     pub(crate) fn new() -> Self {
-        Self(())
+        Self(ProtectedHeader::default())
     }
 }
 
@@ -36,10 +38,14 @@ impl HeaderBuilder<ForUnencodedDetached> {
     where
         P: Into<Vec<u8>>,
     {
-        UnencodedDetachedSigning::new(self.into_header(), payload.into())
+        UnencodedDetachedSigning::new(self.into_target().0, payload.into())
     }
 }
 
-impl Sealed for ForUnencodedDetached {}
+impl Sealed for ForUnencodedDetached {
+    fn header_mut(&mut self) -> &mut ProtectedHeader {
+        &mut self.0
+    }
+}
 
 impl HeaderTarget for ForUnencodedDetached {}

@@ -1,5 +1,7 @@
 use crate::header::HeaderBuilder;
 
+use crate::header::ProtectedHeader;
+
 use crate::header::targets::Sealed;
 
 use crate::header::targets::HeaderTarget;
@@ -21,11 +23,11 @@ use super::compact_signing::CompactSigning;
 ///
 /// let _ = Jws::signer().compact().headers().kid("k1").sign(&key);
 /// ```
-pub struct ForCompact(());
+pub struct ForCompact(ProtectedHeader);
 
 impl ForCompact {
     pub(crate) fn new() -> Self {
-        Self(())
+        Self(ProtectedHeader::default())
     }
 }
 
@@ -34,10 +36,14 @@ impl HeaderBuilder<ForCompact> {
     where
         P: Into<Vec<u8>>,
     {
-        CompactSigning::new(self.into_header(), payload.into())
+        CompactSigning::new(self.into_target().0, payload.into())
     }
 }
 
-impl Sealed for ForCompact {}
+impl Sealed for ForCompact {
+    fn header_mut(&mut self) -> &mut ProtectedHeader {
+        &mut self.0
+    }
+}
 
 impl HeaderTarget for ForCompact {}
