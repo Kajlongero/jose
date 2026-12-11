@@ -1,5 +1,7 @@
 use crate::jws::Header;
 
+use crate::jws::Payload;
+
 use crate::jws::Verified;
 
 /// A JWS whose signature your key checked: the header and the payload are the ones it signed.
@@ -7,11 +9,11 @@ use crate::jws::Verified;
 pub struct VerifiedJws {
     header: Header<Verified>,
 
-    payload: Vec<u8>,
+    payload: Payload<Verified>,
 }
 
 impl VerifiedJws {
-    pub(crate) fn new(header: Header<Verified>, payload: Vec<u8>) -> Self {
+    pub(crate) fn new(header: Header<Verified>, payload: Payload<Verified>) -> Self {
         Self { header, payload }
     }
 
@@ -20,11 +22,11 @@ impl VerifiedJws {
     }
 
     /// Exactly the bytes that were signed.
-    pub fn payload(&self) -> &[u8] {
+    pub fn payload(&self) -> &Payload<Verified> {
         &self.payload
     }
 
-    pub fn into_payload(self) -> Vec<u8> {
+    pub fn into_payload(self) -> Payload<Verified> {
         self.payload
     }
 

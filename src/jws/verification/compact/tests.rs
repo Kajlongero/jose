@@ -277,7 +277,7 @@ fn verifies_the_jws_of_rfc_7515_appendix_a_1() {
         .unwrap();
 
     assert_eq!(
-        jws.payload(),
+        jws.payload().as_bytes(),
         b"{\"iss\":\"joe\",\r\n \"exp\":1300819380,\r\n \"http://example.com/is_root\":true}"
     );
 }

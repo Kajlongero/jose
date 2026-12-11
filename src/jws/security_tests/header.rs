@@ -195,7 +195,7 @@ fn a_jwe_member_in_a_jws_is_data_and_nothing_is_decompressed() {
         &hs256(),
     );
 
-    assert_eq!(verified(&token).unwrap().payload(), deflated);
+    assert_eq!(verified(&token).unwrap().payload().as_bytes(), deflated);
 }
 
 /// RFC 7515 §10.12: what is not JSON text MUST be rejected in its entirety. The cases the JSON

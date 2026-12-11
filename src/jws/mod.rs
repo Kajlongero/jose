@@ -45,6 +45,8 @@ pub use signing::UnencodedDetachedBuilder;
 
 pub use verification::Header;
 
+pub use verification::Payload;
+
 pub use verification::Verifier;
 
 pub use verification::Verified;
@@ -62,8 +64,6 @@ pub use verification::UnverifiedJws;
 pub use verification::VerifierErrors;
 
 pub use verification::UnverifiedCompact;
-
-pub use verification::UnverifiedPayload;
 
 pub use verification::VerificationErrors;
 

@@ -31,7 +31,7 @@ impl Jws {
     ///
     /// let jws = Jws::verifier(&token).compact()?.verify(&key)?;
     ///
-    /// assert_eq!(jws.payload(), br#"{"iss":"https://issuer.example"}"#);
+    /// assert_eq!(jws.payload().as_bytes(), br#"{"iss":"https://issuer.example"}"#);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn verifier(token: &str) -> UnverifiedJws<'_> {

@@ -4,6 +4,8 @@ use crate::base64url;
 
 use crate::jws::Header;
 
+use crate::jws::Payload;
+
 use crate::jws::Verifier;
 
 use crate::jws::TokenType;
@@ -26,8 +28,6 @@ use crate::jws::HeaderRequirementErrors;
 
 use crate::jws::verification::mode::ModeErrors;
 
-use crate::jws::verification::unverified::UnverifiedPayload;
-
 use crate::jws::verification::compact_segments::CompactSegments;
 
 /// A compact JWS with its payload inside (RFC 7515 §7.1), read and checked in shape, NOT
@@ -36,7 +36,7 @@ use crate::jws::verification::compact_segments::CompactSegments;
 pub struct UnverifiedCompact<'t> {
     header: Header<Unverified>,
 
-    payload: UnverifiedPayload,
+    payload: Payload<Unverified>,
 
     /// Empty when the token has none: refused by every key, by its length.
     signature: Vec<u8>,
@@ -66,8 +66,7 @@ impl<'t> UnverifiedCompact<'t> {
 
         Ok(Self {
             header,
-            payload: UnverifiedPayload::read(payload)
-                .map_err(|_| CompactErrors::PayloadNotBase64Url)?,
+            payload: Payload::read(payload).map_err(|_| CompactErrors::PayloadNotBase64Url)?,
             signature: base64url::decode(signature)
                 .map_err(|_| CompactErrors::SignatureNotBase64Url)?,
             signing_input,
@@ -75,7 +74,7 @@ impl<'t> UnverifiedCompact<'t> {
     }
 
     /// NOT authenticated: read it to choose the key and whether to verify.
-    pub fn payload(&self) -> &UnverifiedPayload {
+    pub fn payload(&self) -> &Payload<Unverified> {
         &self.payload
     }
 
@@ -122,7 +121,7 @@ impl<'t> UnverifiedCompact<'t> {
 
         Ok(VerifiedJws::new(
             self.header.into_verified(),
-            self.payload.into_bytes(),
+            self.payload.into_verified(),
         ))
     }
 
