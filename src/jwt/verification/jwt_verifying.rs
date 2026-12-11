@@ -8,6 +8,8 @@ use crate::jwt::Subject;
 
 use crate::jwt::Audience;
 
+use crate::jws::Verifier;
+
 use crate::jws::TokenType;
 
 use crate::jws::Unverified;
@@ -34,7 +36,11 @@ use super::claims_set::Claims;
 
 use super::claims_set::Expected;
 
+use super::verified_jwt::VerifiedJwt;
+
 use super::jwt_read_errors::JwtReadErrors;
+
+use super::jwt_verification_errors::JwtVerificationErrors;
 
 /// The side of a JWT being opened: the token received, read at once and NOT authenticated, and
 /// what you expect of its claims. A compact JWS, as RFC 7519 §3 makes every signed JWT, and its
@@ -120,7 +126,8 @@ impl<'t> JwtBuilder<Verifying<'t>> {
 
 /// What you expect of the claims of the JWT, each set here and compared when it verifies.
 impl<'t> ClaimsBuilder<Verifying<'t>> {
-    /// The `iss` it must carry (RFC 7519 §4.1.1).
+    /// The `iss` it must carry (RFC 7519 §4.1.1). Without it, a token that carries one is
+    /// refused: who issued it is never left unchecked.
     pub fn issuer(mut self, issuer: Issuer) -> Self {
         self.target_mut().expected.issuer(issuer);
 
@@ -134,7 +141,8 @@ impl<'t> ClaimsBuilder<Verifying<'t>> {
         self
     }
 
-    /// The names you are known by: its `aud` must hold one of them (RFC 7519 §4.1.3).
+    /// The names you are known by: its `aud` must hold one of them. Without it, a token that
+    /// carries an `aud` is refused, since it can't be told it is for you (RFC 7519 §4.1.3).
     pub fn audience(mut self, audience: Audience) -> Self {
         self.target_mut().expected.audience(audience);
 
@@ -197,6 +205,77 @@ impl<'t> HeaderBuilder<Verifying<'t>> {
         self.target_mut().compact.header_mut().understand::<E>()?;
 
         Ok(self)
+    }
+
+    /// Every rule before the key, each after what it depends on: every extension in `crit`
+    /// understood (RFC 7515 §4.1.11), the `alg` of the token the one of the type of the key
+    /// (RFC 8725 §3.1), and the claims what you expected (RFC 7519 §4.1), `exp` and `nbf` by the
+    /// clock of the system unless an instant was given. Then the signature: a token any rule
+    /// refuses costs no cryptography.
+    ///
+    /// ```
+    /// use kauthnz_jose::key::Key;
+    ///
+    /// use kauthnz_jose::jws::Jws;
+    ///
+    /// use kauthnz_jose::jwt::Jwt;
+    ///
+    /// use kauthnz_jose::jwa::Hs256;
+    ///
+    /// use kauthnz_jose::key::Secret;
+    ///
+    /// use kauthnz_jose::jwt::Issuer;
+    ///
+    /// use kauthnz_jose::jwt::Audience;
+    ///
+    /// use kauthnz_jose::jws::TokenType;
+    ///
+    /// struct AccessToken;
+    ///
+    /// impl TokenType for AccessToken {
+    ///     const TYP: &'static str = "at+jwt";
+    /// }
+    ///
+    /// let key = Key::<Secret<Hs256>>::from_bytes(&[0x2a; 32])?;
+    ///
+    /// let token = Jws::signer()
+    ///     .compact()
+    ///     .headers()
+    ///     .typ::<AccessToken>()
+    ///     .payload(r#"{"iss":"https://as.example","aud":"https://rs.example"}"#)
+    ///     .sign(&key)?;
+    ///
+    /// let jwt = Jwt::verifier(&token)?
+    ///     .claims()
+    ///     .issuer(Issuer::new("https://as.example")?)
+    ///     .audience(Audience::single("https://rs.example")?)
+    ///     .headers()
+    ///     .typ::<AccessToken>()?
+    ///     .verify(&key)?;
+    ///
+    /// assert_eq!(jwt.claims().iss().map(|iss| iss.as_str()), Some("https://as.example"));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn verify<V>(self, key: &V) -> Result<VerifiedJwt, JwtVerificationErrors>
+    where
+        V: Verifier,
+    {
+        let Verifying {
+            compact,
+            claims,
+            expected,
+        } = self.into_target();
+
+        compact.header().check_crit()?;
+
+        compact.header().check_alg::<V>()?;
+
+        claims.check(&expected)?;
+
+        // crit and alg again inside, so the verify of the JWS stays the only way to its signature.
+        let header = compact.verify(key)?.into_header();
+
+        Ok(VerifiedJwt::new(header, claims.into_verified()))
     }
 }
 

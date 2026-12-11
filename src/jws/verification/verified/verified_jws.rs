@@ -25,4 +25,9 @@ impl VerifiedJws {
     pub fn into_payload(self) -> Vec<u8> {
         self.payload
     }
+
+    /// For a JWT, whose payload is already read as its claims.
+    pub(crate) fn into_header(self) -> VerifiedHeader {
+        self.header
+    }
 }

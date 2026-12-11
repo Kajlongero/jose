@@ -10,6 +10,8 @@ use crate::jwt::Issuer;
 
 use crate::jwt::Subject;
 
+use crate::jws::Verified;
+
 use crate::jwt::Audience;
 
 use crate::jws::Unverified;
@@ -25,6 +27,8 @@ use crate::json::parse_object_deep;
 use super::expected::Expected;
 
 use super::claims_read_errors::ClaimsReadErrors;
+
+use super::claims_expectation_errors::ClaimsExpectationErrors;
 
 /// The claims set of a JWT (RFC 7519 §4), and `S` what is known of it: [`Unverified`] as it came,
 /// NOT authenticated, read to choose the key and whether to verify (`iss`), never to act on it;
@@ -124,6 +128,112 @@ impl Claims<Unverified> {
                 .collect(),
             state: PhantomData,
         })
+    }
+
+    /// What you expect of them, claim by claim in the order of RFC 7519 §4.1, the first that is
+    /// not what you expect said. An `iss` or an `aud` that came is never left unchecked: with none
+    /// expected, it refuses the token. A `sub` only if you expect one. `exp` and `nbf` whenever
+    /// they come, at the instant given or else by the clock of the system.
+    pub(crate) fn check(&self, expected: &Claims<Expected>) -> Result<(), ClaimsExpectationErrors> {
+        self.check_iss(expected.iss.as_ref())?;
+
+        self.check_sub(expected.sub.as_ref())?;
+
+        self.check_aud(expected.aud.as_ref())?;
+
+        self.check_exp(expected.exp)?;
+
+        self.check_nbf(expected.nbf)
+    }
+
+    /// Only once the signature over them is proven.
+    pub(crate) fn into_verified(self) -> Claims<Verified> {
+        Claims {
+            iss: self.iss,
+            sub: self.sub,
+            aud: self.aud,
+            exp: self.exp,
+            nbf: self.nbf,
+            iat: self.iat,
+            jti: self.jti,
+            extra: self.extra,
+            state: PhantomData,
+        }
+    }
+
+    fn check_iss(&self, expected: Option<&Issuer>) -> Result<(), ClaimsExpectationErrors> {
+        match (self.iss.as_ref(), expected) {
+            (None, None) => Ok(()),
+
+            (Some(_), None) => Err(ClaimsExpectationErrors::IssNotExpected),
+
+            (None, Some(_)) => Err(ClaimsExpectationErrors::IssMissing),
+
+            (Some(iss), Some(expected)) if iss.as_str() == expected.as_str() => Ok(()),
+
+            (Some(_), Some(_)) => Err(ClaimsExpectationErrors::IssMismatch),
+        }
+    }
+
+    fn check_sub(&self, expected: Option<&Subject>) -> Result<(), ClaimsExpectationErrors> {
+        match (self.sub.as_ref(), expected) {
+            (_, None) => Ok(()),
+
+            (None, Some(_)) => Err(ClaimsExpectationErrors::SubMissing),
+
+            (Some(sub), Some(expected)) if sub.as_str() == expected.as_str() => Ok(()),
+
+            (Some(_), Some(_)) => Err(ClaimsExpectationErrors::SubMismatch),
+        }
+    }
+
+    /// Yours if one of its names is one of yours (RFC 7519 §4.1.3).
+    fn check_aud(&self, ours: Option<&Audience>) -> Result<(), ClaimsExpectationErrors> {
+        match (self.aud.as_ref(), ours) {
+            (None, None) => Ok(()),
+
+            (Some(_), None) => Err(ClaimsExpectationErrors::AudNotExpected),
+
+            (None, Some(_)) => Err(ClaimsExpectationErrors::AudMissing),
+
+            (Some(aud), Some(ours))
+                if aud.values().iter().any(|name| ours.values().contains(name)) =>
+            {
+                Ok(())
+            }
+
+            (Some(_), Some(_)) => Err(ClaimsExpectationErrors::AudMismatch),
+        }
+    }
+
+    /// Valid only before `exp` (RFC 7519 §4.1.4).
+    fn check_exp(&self, at: Option<NumericDate>) -> Result<(), ClaimsExpectationErrors> {
+        if let Some(exp) = self.exp
+            && Self::instant(at)? >= exp
+        {
+            return Err(ClaimsExpectationErrors::Expired);
+        }
+
+        Ok(())
+    }
+
+    /// Valid from `nbf` on (RFC 7519 §4.1.5).
+    fn check_nbf(&self, at: Option<NumericDate>) -> Result<(), ClaimsExpectationErrors> {
+        if let Some(nbf) = self.nbf
+            && Self::instant(at)? < nbf
+        {
+            return Err(ClaimsExpectationErrors::NotYetValid);
+        }
+
+        Ok(())
+    }
+
+    fn instant(at: Option<NumericDate>) -> Result<NumericDate, ClaimsExpectationErrors> {
+        match at {
+            Some(at) => Ok(at),
+
+            None => NumericDate::now().map_err(ClaimsExpectationErrors::Clock),
+        }
     }
 }
 
