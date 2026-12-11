@@ -23,6 +23,8 @@ mod verified;
 
 mod unverified;
 
+mod jose_header;
+
 mod unverified_jws;
 
 mod compact_errors;
@@ -52,13 +54,11 @@ pub use trust::Unverified;
 
 pub use verifier::Verifier;
 
+pub use jose_header::Header;
+
 pub use verified::VerifiedJws;
 
-pub use verified::VerifiedHeader;
-
 pub use compact::UnverifiedCompact;
-
-pub use unverified::UnverifiedHeader;
 
 pub use unverified_jws::UnverifiedJws;
 
@@ -68,7 +68,7 @@ pub use compact_errors::CompactErrors;
 
 pub use verifier_errors::VerifierErrors;
 
-pub use unverified::HeaderRequirementErrors;
+pub use jose_header::HeaderRequirementErrors;
 
 pub use verification_errors::VerificationErrors;
 

@@ -43,6 +43,8 @@ pub use signing::UnencodedDetachedSigning;
 
 pub use signing::UnencodedDetachedBuilder;
 
+pub use verification::Header;
+
 pub use verification::Verifier;
 
 pub use verification::Verified;
@@ -58,10 +60,6 @@ pub use verification::CompactErrors;
 pub use verification::UnverifiedJws;
 
 pub use verification::VerifierErrors;
-
-pub use verification::VerifiedHeader;
-
-pub use verification::UnverifiedHeader;
 
 pub use verification::UnverifiedCompact;
 

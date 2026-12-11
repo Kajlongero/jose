@@ -1,3 +1,5 @@
+use std::marker::PhantomData;
+
 use serde_json::Map;
 
 use base64ct::Base64;
@@ -12,7 +14,11 @@ use crate::base64url;
 
 use crate::header::B64;
 
+use crate::jws::Verified;
+
 use crate::jws::Verifier;
+
+use crate::jws::Unverified;
 
 use crate::json::JsonErrors;
 
@@ -56,13 +62,14 @@ use super::header_read_errors::HeaderReadErrors;
 
 use super::header_requirement_errors::HeaderRequirementErrors;
 
-/// The protected header as it came: read and checked in shape, NOT authenticated. Use it to
-/// choose the key and whether to verify, never to act on it.
+/// The protected header of a JWS (RFC 7515 §4), and `S` what is known of it: [`Unverified`] as it
+/// came, read and checked in shape, NOT authenticated, to choose the key and whether to verify,
+/// never to act on it; [`Verified`] once the signature over it is proven.
 ///
 /// `jku`, `x5u`, `x5c` and `jwk` are only read: nothing is fetched, and no key in the header is
 /// ever used to verify the token that carries it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct UnverifiedHeader {
+pub struct Header<S> {
     alg: SigningAlgorithm,
 
     b64: bool,
@@ -92,9 +99,11 @@ pub struct UnverifiedHeader {
     jwk: Option<Map<String, Value>>,
 
     extra: Map<String, Value>,
+
+    state: PhantomData<S>,
 }
 
-impl UnverifiedHeader {
+impl Header<Unverified> {
     /// The encoded header as it came in the token. Its length is checked on the encoded form,
     /// before anything is decoded.
     pub(crate) fn read(encoded: &str) -> Result<Self, HeaderReadErrors> {
@@ -146,67 +155,8 @@ impl UnverifiedHeader {
             x5t: Self::take_thumbprint(&mut members, "x5t", 20)?,
             x5t_s256: Self::take_thumbprint(&mut members, "x5t#S256", 32)?,
             extra: members,
+            state: PhantomData,
         })
-    }
-
-    /// What the token says it was signed with. The one verifying is the one of your key, never
-    /// this (RFC 8725 §3.1). `EdDSA` is read as `Ed25519`.
-    pub fn alg(&self) -> SigningAlgorithm {
-        self.alg
-    }
-
-    /// `false` only for `b64: false` listed in `crit` (RFC 7797).
-    pub fn b64(&self) -> bool {
-        self.b64
-    }
-
-    /// As it came: `b64` and the extensions. Empty when the header has no `crit`.
-    pub fn crit(&self) -> &[String] {
-        &self.crit
-    }
-
-    pub fn typ(&self) -> Option<&str> {
-        self.typ.as_deref()
-    }
-
-    pub fn cty(&self) -> Option<&str> {
-        self.cty.as_deref()
-    }
-
-    /// Under the rules of the `kid` of a JWK: one that breaks them could match no key.
-    pub fn kid(&self) -> Option<&str> {
-        self.kid.as_ref().map(Kid::as_str)
-    }
-
-    pub fn jku(&self) -> Option<&str> {
-        self.jku.as_deref()
-    }
-
-    pub fn x5u(&self) -> Option<&str> {
-        self.x5u.as_deref()
-    }
-
-    /// Standard base64 DER certificates, as they came (RFC 7515 §4.1.6).
-    pub fn x5c(&self) -> Option<&[String]> {
-        self.x5c.as_deref()
-    }
-
-    pub fn x5t(&self) -> Option<&str> {
-        self.x5t.as_deref()
-    }
-
-    pub fn x5t_s256(&self) -> Option<&str> {
-        self.x5t_s256.as_deref()
-    }
-
-    /// The JSON object as it came. Never used to verify this token.
-    pub fn jwk(&self) -> Option<&Map<String, Value>> {
-        self.jwk.as_ref()
-    }
-
-    /// Every member RFC 7515 §4.1 doesn't register, nor `b64`.
-    pub fn extra(&self) -> &Map<String, Value> {
-        &self.extra
     }
 
     /// Each extension `E` names leaves; one left means the JWS is invalid (RFC 7515 §4.1.11). A
@@ -290,6 +240,27 @@ impl UnverifiedHeader {
         }
 
         Ok(())
+    }
+
+    /// Only once the signature over it is proven.
+    pub(crate) fn into_verified(self) -> Header<Verified> {
+        Header {
+            alg: self.alg,
+            b64: self.b64,
+            crit: self.crit,
+            extensions: self.extensions,
+            typ: self.typ,
+            cty: self.cty,
+            kid: self.kid,
+            jku: self.jku,
+            x5u: self.x5u,
+            x5c: self.x5c,
+            x5t: self.x5t,
+            x5t_s256: self.x5t_s256,
+            jwk: self.jwk,
+            extra: self.extra,
+            state: PhantomData,
+        }
     }
 
     fn take_alg(members: &mut Map<String, Value>) -> Result<SigningAlgorithm, AlgErrors> {
@@ -428,5 +399,69 @@ impl UnverifiedHeader {
         }
 
         Ok(Some(chain))
+    }
+}
+
+impl<S> Header<S> {
+    /// What the token says it was signed with. The one verifying is the one of your key, never
+    /// this (RFC 8725 §3.1): once [`Verified`], it is that one. `EdDSA` is read as `Ed25519`.
+    pub fn alg(&self) -> SigningAlgorithm {
+        self.alg
+    }
+
+    /// `false` only for `b64: false` listed in `crit` (RFC 7797).
+    pub fn b64(&self) -> bool {
+        self.b64
+    }
+
+    /// As it came: `b64` and the extensions. Empty when the header has no `crit`.
+    pub fn crit(&self) -> &[String] {
+        &self.crit
+    }
+
+    pub fn typ(&self) -> Option<&str> {
+        self.typ.as_deref()
+    }
+
+    pub fn cty(&self) -> Option<&str> {
+        self.cty.as_deref()
+    }
+
+    /// Under the rules of the `kid` of a JWK: one that breaks them could match no key.
+    pub fn kid(&self) -> Option<&str> {
+        self.kid.as_ref().map(Kid::as_str)
+    }
+
+    pub fn jku(&self) -> Option<&str> {
+        self.jku.as_deref()
+    }
+
+    pub fn x5u(&self) -> Option<&str> {
+        self.x5u.as_deref()
+    }
+
+    /// Standard base64 DER certificates, as they came (RFC 7515 §4.1.6). Never validated as a
+    /// chain, not even once [`Verified`].
+    pub fn x5c(&self) -> Option<&[String]> {
+        self.x5c.as_deref()
+    }
+
+    pub fn x5t(&self) -> Option<&str> {
+        self.x5t.as_deref()
+    }
+
+    pub fn x5t_s256(&self) -> Option<&str> {
+        self.x5t_s256.as_deref()
+    }
+
+    /// The JSON object as it came. Never used to verify this token: once [`Verified`], the key
+    /// that did was yours.
+    pub fn jwk(&self) -> Option<&Map<String, Value>> {
+        self.jwk.as_ref()
+    }
+
+    /// Every member RFC 7515 §4.1 doesn't register, nor `b64`.
+    pub fn extra(&self) -> &Map<String, Value> {
+        &self.extra
     }
 }

@@ -2,6 +2,8 @@ use crate::base64url;
 
 use crate::jwk::KidErrors;
 
+use crate::jws::Unverified;
+
 use crate::header::AlgErrors;
 
 use crate::header::B64Errors;
@@ -20,12 +22,12 @@ use crate::header::MAX_HEADER_LEN;
 
 use crate::header::HeaderDecodingErrors;
 
-use super::UnverifiedHeader;
+use super::Header;
 
 use super::HeaderReadErrors;
 
-fn read(json: &str) -> Result<UnverifiedHeader, HeaderReadErrors> {
-    UnverifiedHeader::read(&base64url::encode(json.as_bytes()))
+fn read(json: &str) -> Result<Header<Unverified>, HeaderReadErrors> {
+    Header::read(&base64url::encode(json.as_bytes()))
 }
 
 /// Each `(json, error)` refused with that error.
@@ -38,7 +40,7 @@ fn refused<const N: usize>(cases: [(&str, HeaderReadErrors); N]) {
 /// RFC 7515 A.1: the header as encoded there, with its line break and spaces.
 #[test]
 fn reads_the_header_of_rfc_7515_appendix_a_1() {
-    let header = UnverifiedHeader::read("eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9").unwrap();
+    let header = Header::read("eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9").unwrap();
 
     assert_eq!(header.alg(), SigningAlgorithm::Hs256);
 
@@ -50,8 +52,7 @@ fn reads_the_header_of_rfc_7515_appendix_a_1() {
 /// RFC 7797 §4.2: `b64: false` with `b64` in `crit`.
 #[test]
 fn reads_the_header_of_rfc_7797_section_4_2() {
-    let header =
-        UnverifiedHeader::read("eyJhbGciOiJIUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19").unwrap();
+    let header = Header::read("eyJhbGciOiJIUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il19").unwrap();
 
     assert!(!header.b64());
 
@@ -63,7 +64,7 @@ fn reads_the_header_of_rfc_7797_section_4_2() {
 /// RFC 8037 A.4: `EdDSA`, read as `Ed25519`.
 #[test]
 fn reads_the_header_of_rfc_8037_appendix_a_4() {
-    let header = UnverifiedHeader::read("eyJhbGciOiJFZERTQSJ9").unwrap();
+    let header = Header::read("eyJhbGciOiJFZERTQSJ9").unwrap();
 
     assert_eq!(header.alg(), SigningAlgorithm::Ed25519);
 }
@@ -142,10 +143,7 @@ fn a_header_over_the_limit_is_refused() {
 fn the_length_is_checked_before_decoding() {
     let encoded = "!".repeat(base64url::encoded_len(MAX_HEADER_LEN) + 1);
 
-    assert_eq!(
-        UnverifiedHeader::read(&encoded),
-        Err(HeaderErrors::TooLarge.into())
-    );
+    assert_eq!(Header::read(&encoded), Err(HeaderErrors::TooLarge.into()));
 }
 
 /// `{"alg":"HS256" }`: 16 bytes, so its last character carries 4 unused bits. Read as it is; with
@@ -153,7 +151,7 @@ fn the_length_is_checked_before_decoding() {
 /// would have more than one encoding.
 #[test]
 fn a_header_that_is_not_canonical_base64url_is_refused() {
-    assert!(UnverifiedHeader::read("eyJhbGciOiJIUzI1NiIgfQ").is_ok());
+    assert!(Header::read("eyJhbGciOiJIUzI1NiIgfQ").is_ok());
 
     for encoded in [
         "eyJhbGciOiJIUzI1NiIgfR",
@@ -161,7 +159,7 @@ fn a_header_that_is_not_canonical_base64url_is_refused() {
         "eyJhbGciOiJIUzI1NiIgf+",
     ] {
         assert_eq!(
-            UnverifiedHeader::read(encoded),
+            Header::read(encoded),
             Err(HeaderDecodingErrors::NotBase64Url.into()),
             "{encoded}"
         );

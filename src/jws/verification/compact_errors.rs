@@ -18,7 +18,7 @@ use crate::header::HeaderDecodingErrors;
 
 use crate::jws::verification::mode::ModeErrors;
 
-use crate::jws::verification::unverified::HeaderReadErrors;
+use crate::jws::verification::jose_header::HeaderReadErrors;
 
 /// Why the token was not read as a compact JWS of the mode chosen. Nothing here depends on the
 /// key. No variant carries text from the token.

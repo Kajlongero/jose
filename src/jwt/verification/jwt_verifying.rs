@@ -8,6 +8,8 @@ use crate::jwt::Issuer;
 
 use crate::jwt::Subject;
 
+use crate::jws::Header;
+
 use crate::jwt::Expected;
 
 use crate::jwt::Audience;
@@ -27,8 +29,6 @@ use crate::jws::ContentType;
 use crate::jwt::NumericDate;
 
 use crate::jwt::ClaimsBuilder;
-
-use crate::jws::UnverifiedHeader;
 
 use crate::header::HeaderBuilder;
 
@@ -279,13 +279,13 @@ impl<'t> HeaderBuilder<Verifying<'t>> {
     }
 }
 
-/// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
+/// The header as it came, NOT authenticated: `&headers` is a `&Header<Unverified>`, to hand to
 /// whatever chooses the key. `typ` and `cty` called on it are the requirements above, never the
 /// getters.
 impl<'t> Deref for HeaderBuilder<Verifying<'t>> {
-    type Target = UnverifiedHeader;
+    type Target = Header<Unverified>;
 
-    fn deref(&self) -> &UnverifiedHeader {
+    fn deref(&self) -> &Header<Unverified> {
         self.target().compact.header()
     }
 }

@@ -2,11 +2,17 @@ use std::ops::Deref;
 
 use crate::base64url;
 
+use crate::jws::Header;
+
+use crate::jws::Verified;
+
 use crate::jws::Verifier;
 
 use crate::jws::TokenType;
 
 use crate::jws::Extensions;
+
+use crate::jws::Unverified;
 
 use crate::jws::ContentType;
 
@@ -14,15 +20,11 @@ use crate::jws::HeaderBuilder;
 
 use crate::jws::CompactErrors;
 
-use crate::jws::VerifiedHeader;
-
 use crate::jws::VerificationErrors;
 
 use crate::jws::HeaderRequirementErrors;
 
 use crate::jws::verification::mode::ModeErrors;
-
-use crate::jws::verification::unverified::UnverifiedHeader;
 
 use crate::jws::verification::compact_segments::CompactSegments;
 
@@ -53,7 +55,7 @@ use crate::jws::verification::compact_segments::CompactSegments;
 /// ```
 #[derive(Debug)]
 pub struct UnverifiedUnencodedDetached<'t, P = ()> {
-    header: UnverifiedHeader,
+    header: Header<Unverified>,
 
     payload: P,
 
@@ -74,7 +76,7 @@ impl<'t> UnverifiedUnencodedDetached<'t> {
             ..
         } = CompactSegments::cut(token)?;
 
-        let header = UnverifiedHeader::read(encoded_header)?;
+        let header = Header::read(encoded_header)?;
 
         if !payload.is_empty() {
             return Err(ModeErrors::AttachedPayload.into());
@@ -117,7 +119,7 @@ impl<'t, 'p> UnverifiedUnencodedDetached<'t, &'p [u8]> {
     /// out: the payload is yours already.
     ///
     /// [`UnverifiedCompact::verify`]: crate::jws::UnverifiedCompact::verify
-    pub fn verify<V>(self, key: &V) -> Result<VerifiedHeader, VerificationErrors>
+    pub fn verify<V>(self, key: &V) -> Result<Header<Verified>, VerificationErrors>
     where
         V: Verifier,
     {
@@ -133,13 +135,13 @@ impl<'t, 'p> UnverifiedUnencodedDetached<'t, &'p [u8]> {
 
         key.verify(&signing_input, &self.signature)?;
 
-        Ok(VerifiedHeader::new(self.header))
+        Ok(self.header.into_verified())
     }
 }
 
 /// The header of a compact JWS whose payload is signed as it is and travels apart, with the
 /// payload given, and what you require of it, each checked in its own step, before the key. Its
-/// getters are the ones of [`UnverifiedHeader`], through `Deref`.
+/// getters are the ones of [`Header`], through `Deref`.
 impl<'t, 'p> HeaderBuilder<UnverifiedUnencodedDetached<'t, &'p [u8]>> {
     /// As in [`UnverifiedCompact`]: the token must carry the `typ` of `T`, checked here.
     ///
@@ -216,7 +218,7 @@ impl<'t, 'p> HeaderBuilder<UnverifiedUnencodedDetached<'t, &'p [u8]>> {
     /// assert!(!header.b64());
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn verify<V>(self, key: &V) -> Result<VerifiedHeader, VerificationErrors>
+    pub fn verify<V>(self, key: &V) -> Result<Header<Verified>, VerificationErrors>
     where
         V: Verifier,
     {
@@ -224,13 +226,13 @@ impl<'t, 'p> HeaderBuilder<UnverifiedUnencodedDetached<'t, &'p [u8]>> {
     }
 }
 
-/// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
+/// The header as it came, NOT authenticated: `&headers` is a `&Header<Unverified>`, to hand to
 /// whatever chooses the key. `typ` and `cty` called on it are the requirements above, never the
 /// getters.
 impl<'t, 'p> Deref for HeaderBuilder<UnverifiedUnencodedDetached<'t, &'p [u8]>> {
-    type Target = UnverifiedHeader;
+    type Target = Header<Unverified>;
 
-    fn deref(&self) -> &UnverifiedHeader {
+    fn deref(&self) -> &Header<Unverified> {
         &self.target().header
     }
 }

@@ -2,11 +2,15 @@ use std::ops::Deref;
 
 use crate::base64url;
 
+use crate::jws::Header;
+
 use crate::jws::Verifier;
 
 use crate::jws::TokenType;
 
 use crate::jws::Extensions;
+
+use crate::jws::Unverified;
 
 use crate::jws::ContentType;
 
@@ -16,15 +20,11 @@ use crate::jws::HeaderBuilder;
 
 use crate::jws::CompactErrors;
 
-use crate::jws::VerifiedHeader;
-
 use crate::jws::VerificationErrors;
 
 use crate::jws::HeaderRequirementErrors;
 
 use crate::jws::verification::mode::ModeErrors;
-
-use crate::jws::verification::unverified::UnverifiedHeader;
 
 use crate::jws::verification::unverified::UnverifiedPayload;
 
@@ -34,7 +34,7 @@ use crate::jws::verification::compact_segments::CompactSegments;
 /// verified.
 #[derive(Debug)]
 pub struct UnverifiedCompact<'t> {
-    header: UnverifiedHeader,
+    header: Header<Unverified>,
 
     payload: UnverifiedPayload,
 
@@ -54,7 +54,7 @@ impl<'t> UnverifiedCompact<'t> {
             signing_input,
         } = CompactSegments::cut(token)?;
 
-        let header = UnverifiedHeader::read(header)?;
+        let header = Header::read(header)?;
 
         if payload.is_empty() {
             return Err(ModeErrors::DetachedPayload.into());
@@ -80,12 +80,12 @@ impl<'t> UnverifiedCompact<'t> {
     }
 
     /// For a JWT, which holds this token and looks at its header through its own `headers`.
-    pub(crate) fn header(&self) -> &UnverifiedHeader {
+    pub(crate) fn header(&self) -> &Header<Unverified> {
         &self.header
     }
 
     /// For a JWT, whose `extensions` step records here what it understood.
-    pub(crate) fn header_mut(&mut self) -> &mut UnverifiedHeader {
+    pub(crate) fn header_mut(&mut self) -> &mut Header<Unverified> {
         &mut self.header
     }
 
@@ -121,7 +121,7 @@ impl<'t> UnverifiedCompact<'t> {
         key.verify(self.signing_input.as_bytes(), &self.signature)?;
 
         Ok(VerifiedJws::new(
-            VerifiedHeader::new(self.header),
+            self.header.into_verified(),
             self.payload.into_bytes(),
         ))
     }
@@ -138,7 +138,7 @@ impl<'t> UnverifiedCompact<'t> {
 }
 
 /// The header of a compact JWS read, and what you require of it, each checked in its own step,
-/// before the key. Its getters are the ones of [`UnverifiedHeader`], through `Deref`.
+/// before the key. Its getters are the ones of [`Header`], through `Deref`.
 impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
     /// The token must carry the `typ` of `T`, with or without `application/`, whatever the case
     /// (RFC 7515 §4.1.9): checked here, and a token without one is refused (RFC 8725 §3.11).
@@ -238,9 +238,11 @@ impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
     ///
     /// use kauthnz_jose::key::Secret;
     ///
+    /// use kauthnz_jose::jws::Header;
+    ///
     /// use kauthnz_jose::jws::TokenType;
     ///
-    /// use kauthnz_jose::jws::UnverifiedHeader;
+    /// use kauthnz_jose::jws::Unverified;
     ///
     /// struct AccessToken;
     ///
@@ -259,7 +261,7 @@ impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
     ///     .sign(&key)?;
     ///
     /// // Whatever chooses the key gets the header as it came, before any signature.
-    /// fn kid_of(header: &UnverifiedHeader) -> Option<&str> {
+    /// fn kid_of(header: &Header<Unverified>) -> Option<&str> {
     ///     header.kid()
     /// }
     ///
@@ -278,13 +280,13 @@ impl<'t> HeaderBuilder<UnverifiedCompact<'t>> {
     }
 }
 
-/// The header as it came, NOT authenticated: `&headers` is an `&UnverifiedHeader`, to hand to
+/// The header as it came, NOT authenticated: `&headers` is a `&Header<Unverified>`, to hand to
 /// whatever chooses the key. `typ` and `cty` called on it are the requirements above, never the
 /// getters.
 impl<'t> Deref for HeaderBuilder<UnverifiedCompact<'t>> {
-    type Target = UnverifiedHeader;
+    type Target = Header<Unverified>;
 
-    fn deref(&self) -> &UnverifiedHeader {
+    fn deref(&self) -> &Header<Unverified> {
         &self.target().header
     }
 }
