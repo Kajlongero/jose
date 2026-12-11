@@ -1,0 +1,102 @@
+use serde_json::json;
+
+use crate::jwt::Jwt;
+
+use crate::key::Key;
+
+use crate::jwa::Hs256;
+
+use crate::jwt::JwtId;
+
+use crate::key::Secret;
+
+use crate::jwt::Issuer;
+
+use crate::jwt::Subject;
+
+use crate::jwt::Audience;
+
+use crate::jwt::ClaimName;
+
+use crate::jwt::NumericDate;
+
+use crate::jwt::ExtraClaimErrors;
+
+fn key() -> Key<Secret<Hs256>> {
+    Key::from_bytes(&[0x2a; 32]).unwrap()
+}
+
+fn date(secs: u64) -> NumericDate {
+    NumericDate::new(secs).unwrap()
+}
+
+/// What the signer writes is what the verifier reads: each registered claim with its type, and an
+/// extra one as it was given.
+#[test]
+fn every_claim_is_read_back_as_it_was_signed() {
+    let audience = Audience::many(["https://rs.example", "urn:rs"]).unwrap();
+
+    let cnf = json!({ "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I" });
+
+    let token = Jwt::signer()
+        .claims()
+        .issuer(Issuer::new("https://as.example").unwrap())
+        .subject(Subject::new("alice").unwrap())
+        .audience(audience.clone())
+        .expiration_time(date(1_900_000_000))
+        .not_before(date(1_700_000_000))
+        .issued_at(date(1_700_000_001))
+        .jwt_id(JwtId::new("4f1g").unwrap())
+        .extra("cnf", cnf.clone())
+        .unwrap()
+        .sign(&key())
+        .unwrap();
+
+    let claims = Jwt::verifier(&token).unwrap().claims();
+
+    assert_eq!(claims.iss().map(Issuer::as_str), Some("https://as.example"));
+    assert_eq!(claims.sub().map(Subject::as_str), Some("alice"));
+    assert_eq!(claims.aud(), Some(&audience));
+    assert_eq!(claims.exp(), Some(date(1_900_000_000)));
+    assert_eq!(claims.nbf(), Some(date(1_700_000_000)));
+    assert_eq!(claims.iat(), Some(date(1_700_000_001)));
+    assert_eq!(claims.jti().map(JwtId::as_str), Some("4f1g"));
+    assert_eq!(claims.extra().get("cnf"), Some(&cnf));
+}
+
+/// FAPI 2.0 takes the `aud` of a client assertion only as a string: the form given is the form
+/// signed, never an array of one in its place, nor the other way around.
+#[test]
+fn aud_is_signed_in_the_form_it_was_given() {
+    for audience in [
+        Audience::single("https://as.example").unwrap(),
+        Audience::many(["https://as.example"]).unwrap(),
+    ] {
+        let token = Jwt::signer()
+            .claims()
+            .audience(audience.clone())
+            .sign(&key())
+            .unwrap();
+
+        assert_eq!(
+            Jwt::verifier(&token).unwrap().claims().aud(),
+            Some(&audience)
+        );
+    }
+}
+
+/// Each extra claim is checked against those set before it, whichever setter set each.
+#[test]
+fn an_extra_claim_set_twice_is_refused_when_set_again() {
+    let refused = Jwt::signer()
+        .claims()
+        .extra("tenant", "acme")
+        .unwrap()
+        .extra_dynamic("tenant", "evil")
+        .err();
+
+    assert_eq!(
+        refused,
+        Some(ExtraClaimErrors::Duplicate(ClaimName::Dynamic))
+    );
+}

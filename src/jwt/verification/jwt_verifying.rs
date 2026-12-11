@@ -2,9 +2,13 @@ use std::ops::Deref;
 
 use crate::jwt::Jwt;
 
+use crate::jwt::Claims;
+
 use crate::jwt::Issuer;
 
 use crate::jwt::Subject;
+
+use crate::jwt::Expected;
 
 use crate::jwt::Audience;
 
@@ -31,10 +35,6 @@ use crate::header::HeaderBuilder;
 use crate::jws::UnverifiedCompact;
 
 use crate::jws::HeaderRequirementErrors;
-
-use super::claims_set::Claims;
-
-use super::claims_set::Expected;
 
 use super::verified_jwt::VerifiedJwt;
 
@@ -96,7 +96,7 @@ impl Jwt {
         Ok(JwtBuilder::new(Verifying {
             compact,
             claims,
-            expected: Claims::new(),
+            expected: Claims::<Expected>::new(),
         }))
     }
 }

@@ -37,3 +37,5 @@ pub use dates::NumericDate;
 pub use extra::ExtraClaimErrors;
 
 pub use dates::NumericDateErrors;
+
+pub(crate) use extra::validate_extra_claim;

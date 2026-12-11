@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::jws::VerificationErrors;
 
-use super::claims_set::ClaimsExpectationErrors;
+use crate::jwt::ClaimsExpectationErrors;
 
 /// Why a JWT read was not verified, by the layer that refused it: the JWS it is, or its claims,
 /// both judged before the signature. No variant carries text from the token.

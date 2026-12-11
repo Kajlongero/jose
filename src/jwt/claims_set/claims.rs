@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use std::marker::PhantomData;
 
 use serde_json::Map;
@@ -22,9 +24,15 @@ use crate::jwt::NumericDate;
 
 use crate::jws::MAX_TOKEN_LEN;
 
+use crate::jwt::ExtraClaimErrors;
+
 use crate::json::parse_object_deep;
 
+use crate::jwt::claims::validate_extra_claim;
+
 use super::expected::Expected;
+
+use super::unsigned::Unsigned;
 
 use super::claims_read_errors::ClaimsReadErrors;
 
@@ -33,7 +41,7 @@ use super::claims_expectation_errors::ClaimsExpectationErrors;
 /// The claims set of a JWT (RFC 7519 §4), and `S` what is known of it: [`Unverified`] as it came,
 /// NOT authenticated, read to choose the key and whether to verify (`iss`), never to act on it;
 /// [`Verified`](crate::jws::Verified) once the signature over it is proven; [`Expected`] what
-/// you expect of it, set while verifying.
+/// you expect of it, set while verifying; [`Unsigned`] what you write, before the key signs it.
 ///
 /// Each registered claim with its type, and one of the wrong type, `null` included, refused:
 /// never taken for absent. Every other member as it came, except one that is `null`: a claim with
@@ -241,17 +249,7 @@ impl Claims<Unverified> {
 /// one token alone, and nothing can be expected of them before it comes.
 impl Claims<Expected> {
     pub(crate) fn new() -> Self {
-        Self {
-            iss: None,
-            sub: None,
-            aud: None,
-            exp: None,
-            nbf: None,
-            iat: None,
-            jti: None,
-            extra: Map::new(),
-            state: PhantomData,
-        }
+        Self::empty()
     }
 
     pub(crate) fn issuer(&mut self, issuer: Issuer) {
@@ -274,7 +272,101 @@ impl Claims<Expected> {
     }
 }
 
+/// Each claim by its own setter: the registered ones valid by their type, the extra ones checked
+/// as each is set, against those set before it.
+impl Claims<Unsigned> {
+    pub(crate) fn new() -> Self {
+        Self::empty()
+    }
+
+    pub(crate) fn issuer(&mut self, issuer: Issuer) {
+        self.iss = Some(issuer);
+    }
+
+    pub(crate) fn subject(&mut self, subject: Subject) {
+        self.sub = Some(subject);
+    }
+
+    pub(crate) fn audience(&mut self, audience: Audience) {
+        self.aud = Some(audience);
+    }
+
+    pub(crate) fn expiration_time(&mut self, exp: NumericDate) {
+        self.exp = Some(exp);
+    }
+
+    pub(crate) fn not_before(&mut self, nbf: NumericDate) {
+        self.nbf = Some(nbf);
+    }
+
+    pub(crate) fn issued_at(&mut self, iat: NumericDate) {
+        self.iat = Some(iat);
+    }
+
+    pub(crate) fn jwt_id(&mut self, jti: JwtId) {
+        self.jti = Some(jti);
+    }
+
+    pub(crate) fn add_extra(
+        &mut self,
+        name: Cow<'static, str>,
+        value: Value,
+    ) -> Result<(), ExtraClaimErrors> {
+        validate_extra_claim(&name, &value, &self.extra)?;
+
+        self.extra.insert(name.into_owned(), value);
+
+        Ok(())
+    }
+
+    /// The claims set as it is signed, without whitespace, `aud` in the form it was given. No
+    /// extra claim can take a registered name, so none is written twice.
+    pub(crate) fn into_json(self) -> String {
+        let registered = [
+            ("iss", self.iss.map(|iss| Value::from(iss.as_str()))),
+            ("sub", self.sub.map(|sub| Value::from(sub.as_str()))),
+            (
+                "aud",
+                self.aud.map(|aud| match aud {
+                    Audience::Single(value) => Value::from(value),
+
+                    Audience::Many(values) => Value::from(values),
+                }),
+            ),
+            ("exp", self.exp.map(|exp| Value::from(exp.as_secs()))),
+            ("nbf", self.nbf.map(|nbf| Value::from(nbf.as_secs()))),
+            ("iat", self.iat.map(|iat| Value::from(iat.as_secs()))),
+            ("jti", self.jti.map(|jti| Value::from(jti.as_str()))),
+        ];
+
+        let mut members = self.extra;
+
+        members.extend(
+            registered
+                .into_iter()
+                .filter_map(|(name, value)| value.map(|value| (name.to_owned(), value))),
+        );
+
+        Value::Object(members).to_string()
+    }
+}
+
 impl<S> Claims<S> {
+    /// Nothing set: only for what is written, never for what came.
+    fn empty() -> Self {
+        Self {
+            iss: None,
+            sub: None,
+            aud: None,
+            exp: None,
+            nbf: None,
+            iat: None,
+            jti: None,
+            extra: Map::new(),
+            state: PhantomData,
+        }
+    }
+
     pub fn iss(&self) -> Option<&Issuer> {
         self.iss.as_ref()
     }

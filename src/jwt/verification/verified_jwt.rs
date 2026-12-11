@@ -1,8 +1,8 @@
+use crate::jwt::Claims;
+
 use crate::jws::Verified;
 
 use crate::jws::VerifiedHeader;
-
-use super::claims_set::Claims;
 
 /// A JWT whose signature your key checked and whose claims are what you expected: the header and
 /// the claims are the ones it signed.

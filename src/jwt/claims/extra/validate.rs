@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use std::collections::HashSet;
+use serde_json::Map;
 
 use serde_json::Value;
 
@@ -14,37 +14,39 @@ use super::constants::MAX_CLAIM_DEPTH;
 
 use crate::jwt::claims::constants::REGISTERED_CLAIMS;
 
-/// Every rule on the extra claims, on the values as they will be signed. A `null` inside a value
-/// is left alone: only a claim that is `null` has no value.
-pub(crate) fn validate(extra: &[(Cow<'static, str>, Value)]) -> Result<(), ExtraClaimErrors> {
-    let mut seen = HashSet::with_capacity(extra.len());
+/// Every rule on one extra claim, on the value as it will be signed, against those already set. A
+/// `null` inside a value is left alone: only a claim that is `null` has no value.
+// The `Cow` is the point: a `&str` would lose whether the name was yours.
+#[allow(clippy::ptr_arg)]
+pub(crate) fn validate_extra_claim(
+    name: &Cow<'static, str>,
+    value: &Value,
+    set: &Map<String, Value>,
+) -> Result<(), ExtraClaimErrors> {
+    let label = ClaimName::of(name);
 
-    for (name, value) in extra {
-        let label = ClaimName::of(name);
+    if name.is_empty() {
+        return Err(ExtraClaimErrors::EmptyName);
+    }
 
-        if name.is_empty() {
-            return Err(ExtraClaimErrors::EmptyName);
-        }
+    if !is_visible_ascii(name) {
+        return Err(ExtraClaimErrors::CharNotAllowedInName(label));
+    }
 
-        if !is_visible_ascii(name) {
-            return Err(ExtraClaimErrors::CharNotAllowedInName(label));
-        }
+    if REGISTERED_CLAIMS.contains(&name.as_ref()) {
+        return Err(ExtraClaimErrors::Registered(label));
+    }
 
-        if REGISTERED_CLAIMS.contains(&name.as_ref()) {
-            return Err(ExtraClaimErrors::Registered(label));
-        }
+    if set.contains_key(name.as_ref()) {
+        return Err(ExtraClaimErrors::Duplicate(label));
+    }
 
-        if !seen.insert(name.as_ref()) {
-            return Err(ExtraClaimErrors::Duplicate(label));
-        }
+    if value.is_null() {
+        return Err(ExtraClaimErrors::Null(label));
+    }
 
-        if value.is_null() {
-            return Err(ExtraClaimErrors::Null(label));
-        }
-
-        if nests_deeper_than(value, MAX_CLAIM_DEPTH) {
-            return Err(ExtraClaimErrors::TooDeep(label));
-        }
+    if nests_deeper_than(value, MAX_CLAIM_DEPTH) {
+        return Err(ExtraClaimErrors::TooDeep(label));
     }
 
     Ok(())

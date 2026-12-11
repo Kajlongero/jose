@@ -1,5 +1,7 @@
 use std::borrow::Cow;
 
+use serde_json::Map;
+
 use serde_json::json;
 
 use serde_json::Value;
@@ -8,14 +10,15 @@ use super::ClaimName;
 
 use super::ExtraClaimErrors;
 
-use super::validate::validate;
+use super::validate::validate_extra_claim;
 
 use crate::json::parse_object_deep;
 
 use super::constants::MAX_CLAIM_DEPTH;
 
-fn one(name: &'static str, value: Value) -> Vec<(Cow<'static, str>, Value)> {
-    vec![(Cow::Borrowed(name), value)]
+/// One claim, with none set before it.
+fn alone(name: &'static str, value: Value) -> Result<(), ExtraClaimErrors> {
+    validate_extra_claim(&Cow::Borrowed(name), &value, &Map::new())
 }
 
 fn nested(levels: usize) -> Value {
@@ -27,7 +30,7 @@ fn every_name_of_rfc_7519_section_4_1_is_refused() {
     // Written out again on purpose: a loop over `REGISTERED_CLAIMS` can't see one missing.
     for name in ["iss", "sub", "aud", "exp", "nbf", "iat", "jti"] {
         assert_eq!(
-            validate(&one(name, json!(1))),
+            alone(name, json!(1)),
             Err(ExtraClaimErrors::Registered(ClaimName::Static(name))),
             "{name}"
         );
@@ -36,18 +39,15 @@ fn every_name_of_rfc_7519_section_4_1_is_refused() {
 
 #[test]
 fn registered_names_are_case_sensitive() {
-    assert_eq!(validate(&one("ISS", json!(1))), Ok(()));
+    assert_eq!(alone("ISS", json!(1)), Ok(()));
 }
 
 #[test]
 fn a_name_that_is_empty_or_not_visible_ascii_is_refused() {
-    assert_eq!(
-        validate(&one("", json!(1))),
-        Err(ExtraClaimErrors::EmptyName)
-    );
+    assert_eq!(alone("", json!(1)), Err(ExtraClaimErrors::EmptyName));
 
     assert_eq!(
-        validate(&one("\u{202e}pxe", json!(1))),
+        alone("\u{202e}pxe", json!(1)),
         Err(ExtraClaimErrors::CharNotAllowedInName(ClaimName::Static(
             "\u{202e}pxe"
         )))
@@ -56,20 +56,20 @@ fn a_name_that_is_empty_or_not_visible_ascii_is_refused() {
 
 #[test]
 fn a_name_set_twice_is_refused_whatever_way_it_came() {
-    let extra = vec![
-        (Cow::Borrowed("tenant"), json!("a")),
-        (Cow::Owned("tenant".to_owned()), json!("b")),
-    ];
+    let mut set = Map::new();
+
+    set.insert("tenant".to_owned(), json!("a"));
 
     assert_eq!(
-        validate(&extra),
+        validate_extra_claim(&Cow::Owned("tenant".to_owned()), &json!("b"), &set),
         Err(ExtraClaimErrors::Duplicate(ClaimName::Dynamic))
     );
 }
 
 #[test]
 fn a_name_made_at_run_time_is_never_repeated_in_the_error() {
-    let error = validate(&[(Cow::Owned("iss".to_owned()), json!(1))]).unwrap_err();
+    let error =
+        validate_extra_claim(&Cow::Owned("iss".to_owned()), &json!(1), &Map::new()).unwrap_err();
 
     assert_eq!(error, ExtraClaimErrors::Registered(ClaimName::Dynamic));
 
@@ -86,11 +86,11 @@ fn a_name_given_as_static_is_escaped_in_the_error() {
 #[test]
 fn a_claim_that_is_null_is_refused_and_a_null_inside_one_is_kept() {
     assert_eq!(
-        validate(&one("cnf", Value::Null)),
+        alone("cnf", Value::Null),
         Err(ExtraClaimErrors::Null(ClaimName::Static("cnf")))
     );
 
-    assert_eq!(validate(&one("cnf", json!({ "jkt": null }))), Ok(()));
+    assert_eq!(alone("cnf", json!({ "jkt": null })), Ok(()));
 }
 
 #[test]
@@ -106,7 +106,7 @@ fn the_depth_limit_is_the_one_the_crate_reads_back() {
             "{levels}"
         );
 
-        assert_eq!(validate(&one("a", value)).is_ok(), fits, "{levels}");
+        assert_eq!(alone("a", value).is_ok(), fits, "{levels}");
     }
 }
 
@@ -115,7 +115,7 @@ fn objects_count_as_levels_too() {
     let value = (0..=MAX_CLAIM_DEPTH).fold(json!(1), |inner, _| json!({ "k": inner }));
 
     assert_eq!(
-        validate(&one("a", value)),
+        alone("a", value),
         Err(ExtraClaimErrors::TooDeep(ClaimName::Static("a")))
     );
 }

@@ -56,11 +56,11 @@ fn an_extra_claim_that_is_null_is_no_claim_and_a_null_inside_one_is_kept() {
 }
 
 fn expecting_nothing() -> Claims<Expected> {
-    Claims::new()
+    Claims::<Expected>::new()
 }
 
 fn at(secs: u64) -> Claims<Expected> {
-    let mut expected = Claims::new();
+    let mut expected = Claims::<Expected>::new();
 
     expected.at(NumericDate::new(secs).unwrap());
 
@@ -75,7 +75,7 @@ fn judged(claims: &str, expected: &Claims<Expected>) -> Result<(), ClaimsExpecta
 /// asked of it; one name of yours among its names is enough.
 #[test]
 fn an_aud_that_came_names_you_or_refuses_the_token() {
-    let mut ours = Claims::new();
+    let mut ours = Claims::<Expected>::new();
 
     ours.audience(Audience::many(["https://rs.example", "urn:rs"]).unwrap());
 
@@ -99,7 +99,7 @@ fn an_aud_that_came_names_you_or_refuses_the_token() {
 /// left unchecked. Compared as RFC 7519 §2 says, with no canonicalization: case counts.
 #[test]
 fn an_iss_that_came_is_never_left_unchecked() {
-    let mut ours = Claims::new();
+    let mut ours = Claims::<Expected>::new();
 
     ours.issuer(Issuer::new("https://as.example").unwrap());
 
@@ -121,7 +121,7 @@ fn an_iss_that_came_is_never_left_unchecked() {
 /// `sub` names the subject of one token: nothing is asked of it unless you name one.
 #[test]
 fn sub_is_compared_only_when_you_name_one() {
-    let mut alice = Claims::new();
+    let mut alice = Claims::<Expected>::new();
 
     alice.subject(Subject::new("alice").unwrap());
 

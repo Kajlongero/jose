@@ -4,6 +4,8 @@ mod claims;
 
 mod signing;
 
+mod claims_set;
+
 mod jwt_builder;
 
 mod verification;
@@ -35,11 +37,13 @@ pub use claims::JtiErrors;
 
 pub use claims::SubErrors;
 
+pub use claims_set::Claims;
+
 pub use claims::NumericDate;
 
-pub use verification::Claims;
+pub use claims_set::Expected;
 
-pub use verification::Expected;
+pub use claims_set::Unsigned;
 
 pub use jwt_builder::JwtBuilder;
 
@@ -55,8 +59,8 @@ pub use verification::JwtReadErrors;
 
 pub use claims_builder::ClaimsBuilder;
 
-pub use verification::ClaimsReadErrors;
+pub use claims_set::ClaimsReadErrors;
 
 pub use verification::JwtVerificationErrors;
 
-pub use verification::ClaimsExpectationErrors;
+pub use claims_set::ClaimsExpectationErrors;
