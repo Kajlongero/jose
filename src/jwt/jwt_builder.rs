@@ -9,10 +9,6 @@ impl<D> JwtBuilder<D> {
         Self(side)
     }
 
-    pub(crate) fn side(&self) -> &D {
-        &self.0
-    }
-
     pub(crate) fn into_side(self) -> D {
         self.0
     }

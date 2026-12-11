@@ -8,6 +8,8 @@ mod jwt_builder;
 
 mod verification;
 
+mod claims_builder;
+
 #[cfg(test)]
 mod security_tests;
 
@@ -37,6 +39,8 @@ pub use claims::NumericDate;
 
 pub use verification::Claims;
 
+pub use verification::Expected;
+
 pub use jwt_builder::JwtBuilder;
 
 pub use verification::Verifying;
@@ -46,5 +50,7 @@ pub use claims::ExtraClaimErrors;
 pub use claims::NumericDateErrors;
 
 pub use verification::JwtReadErrors;
+
+pub use claims_builder::ClaimsBuilder;
 
 pub use verification::ClaimsReadErrors;

@@ -2,6 +2,12 @@ use std::ops::Deref;
 
 use crate::jwt::Jwt;
 
+use crate::jwt::Issuer;
+
+use crate::jwt::Subject;
+
+use crate::jwt::Audience;
+
 use crate::jws::TokenType;
 
 use crate::jws::Unverified;
@@ -11,6 +17,10 @@ use crate::jws::Extensions;
 use crate::jwt::JwtBuilder;
 
 use crate::jws::ContentType;
+
+use crate::jwt::NumericDate;
+
+use crate::jwt::ClaimsBuilder;
 
 use crate::jws::UnverifiedHeader;
 
@@ -22,15 +32,20 @@ use crate::jws::HeaderRequirementErrors;
 
 use super::claims_set::Claims;
 
+use super::claims_set::Expected;
+
 use super::jwt_read_errors::JwtReadErrors;
 
-/// The side of a JWT being opened: the token received, read at once and NOT authenticated. A
-/// compact JWS, as RFC 7519 §3 makes every signed JWT, and its payload read as a claims set.
+/// The side of a JWT being opened: the token received, read at once and NOT authenticated, and
+/// what you expect of its claims. A compact JWS, as RFC 7519 §3 makes every signed JWT, and its
+/// payload read as a claims set.
 #[derive(Debug)]
 pub struct Verifying<'t> {
     compact: UnverifiedCompact<'t>,
 
     claims: Claims<Unverified>,
+
+    expected: Claims<Expected>,
 }
 
 impl Jwt {
@@ -57,12 +72,12 @@ impl Jwt {
     ///     .payload(r#"{"iss":"https://as.example"}"#)
     ///     .sign(&key)?;
     ///
-    /// let jwt = Jwt::verifier(&token)?;
+    /// let claims = Jwt::verifier(&token)?.claims();
     ///
     /// // The issuer says whose keys, the `kid` which of them: both before any signature.
-    /// assert_eq!(jwt.claims().iss().map(|iss| iss.as_str()), Some("https://as.example"));
+    /// assert_eq!(claims.iss().map(|iss| iss.as_str()), Some("https://as.example"));
     ///
-    /// let headers = jwt.headers();
+    /// let headers = claims.headers();
     ///
     /// assert_eq!(headers.kid(), Some("2026-12"));
     /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -72,15 +87,20 @@ impl Jwt {
 
         let claims = Claims::read(compact.payload().as_bytes())?;
 
-        Ok(JwtBuilder::new(Verifying { compact, claims }))
+        Ok(JwtBuilder::new(Verifying {
+            compact,
+            claims,
+            expected: Claims::new(),
+        }))
     }
 }
 
 impl<'t> JwtBuilder<Verifying<'t>> {
-    /// Its claims as they came, NOT authenticated: read them to choose the key and whether to
-    /// verify (`iss`), never to act on them.
-    pub fn claims(&self) -> &Claims<Unverified> {
-        &self.side().claims
+    /// Its claims: to look at them as they came, NOT authenticated (`iss`), and to say what you
+    /// expect of them. Then its header, last before the key, as the payload of a detached JWS
+    /// comes before its own.
+    pub fn claims(self) -> ClaimsBuilder<Verifying<'t>> {
+        ClaimsBuilder::new(self.into_side())
     }
 
     /// Its header: to look at it, NOT authenticated (`kid`), and to require of it `typ`, `cty` and
@@ -95,6 +115,53 @@ impl<'t> JwtBuilder<Verifying<'t>> {
     /// ```
     pub fn headers(self) -> HeaderBuilder<Verifying<'t>> {
         HeaderBuilder::new(self.into_side())
+    }
+}
+
+/// What you expect of the claims of the JWT, each set here and compared when it verifies.
+impl<'t> ClaimsBuilder<Verifying<'t>> {
+    /// The `iss` it must carry (RFC 7519 §4.1.1).
+    pub fn issuer(mut self, issuer: Issuer) -> Self {
+        self.target_mut().expected.issuer(issuer);
+
+        self
+    }
+
+    /// The `sub` it must carry (RFC 7519 §4.1.2).
+    pub fn subject(mut self, subject: Subject) -> Self {
+        self.target_mut().expected.subject(subject);
+
+        self
+    }
+
+    /// The names you are known by: its `aud` must hold one of them (RFC 7519 §4.1.3).
+    pub fn audience(mut self, audience: Audience) -> Self {
+        self.target_mut().expected.audience(audience);
+
+        self
+    }
+
+    /// The instant it must be valid at, `exp` and `nbf` (RFC 7519 §4.1.4, §4.1.5), instead of the
+    /// clock of the system.
+    pub fn at(mut self, now: NumericDate) -> Self {
+        self.target_mut().expected.at(now);
+
+        self
+    }
+
+    /// Its header, last before the key.
+    pub fn headers(self) -> HeaderBuilder<Verifying<'t>> {
+        HeaderBuilder::new(self.into_target())
+    }
+}
+
+/// The claims as they came, NOT authenticated: `&claims` is a `&Claims<Unverified>`, to choose the
+/// key and whether to verify (`iss`), never to act on them.
+impl<'t> Deref for ClaimsBuilder<Verifying<'t>> {
+    type Target = Claims<Unverified>;
+
+    fn deref(&self) -> &Claims<Unverified> {
+        &self.target().claims
     }
 }
 

@@ -22,11 +22,14 @@ use crate::jws::MAX_TOKEN_LEN;
 
 use crate::json::parse_object_deep;
 
+use super::expected::Expected;
+
 use super::claims_read_errors::ClaimsReadErrors;
 
 /// The claims set of a JWT (RFC 7519 §4), and `S` what is known of it: [`Unverified`] as it came,
 /// NOT authenticated, read to choose the key and whether to verify (`iss`), never to act on it;
-/// [`Verified`](crate::jws::Verified) once the signature over it is proven.
+/// [`Verified`](crate::jws::Verified) once the signature over it is proven; [`Expected`] what
+/// you expect of it, set while verifying.
 ///
 /// Each registered claim with its type, and one of the wrong type, `null` included, refused:
 /// never taken for absent. Every other member as it came, except one that is `null`: a claim with
@@ -121,6 +124,43 @@ impl Claims<Unverified> {
                 .collect(),
             state: PhantomData,
         })
+    }
+}
+
+/// Only what verifying compares is ever set: `iat`, `jti` and the extra claims say something of
+/// one token alone, and nothing can be expected of them before it comes.
+impl Claims<Expected> {
+    pub(crate) fn new() -> Self {
+        Self {
+            iss: None,
+            sub: None,
+            aud: None,
+            exp: None,
+            nbf: None,
+            iat: None,
+            jti: None,
+            extra: Map::new(),
+            state: PhantomData,
+        }
+    }
+
+    pub(crate) fn issuer(&mut self, issuer: Issuer) {
+        self.iss = Some(issuer);
+    }
+
+    pub(crate) fn subject(&mut self, subject: Subject) {
+        self.sub = Some(subject);
+    }
+
+    pub(crate) fn audience(&mut self, audience: Audience) {
+        self.aud = Some(audience);
+    }
+
+    /// The instant the token must be valid at: its `exp` after it, its `nbf` not after it.
+    pub(crate) fn at(&mut self, now: NumericDate) {
+        self.exp = Some(now);
+
+        self.nbf = Some(now);
     }
 }
 
