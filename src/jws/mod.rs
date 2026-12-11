@@ -45,7 +45,11 @@ pub use signing::UnencodedDetachedBuilder;
 
 pub use verification::Verifier;
 
+pub use verification::Verified;
+
 pub use verification::ModeErrors;
+
+pub use verification::Unverified;
 
 pub use verification::VerifiedJws;
 

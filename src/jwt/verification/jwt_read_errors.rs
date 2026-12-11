@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::jws::CompactErrors;
 
-use super::unverified::ClaimsReadErrors;
+use super::claims_set::ClaimsReadErrors;
 
 /// Why the token was not read as a JWT, by the layer that refused it: the compact JWS it is
 /// (RFC 7519 §3), or its claims set. Nothing here depends on the key.

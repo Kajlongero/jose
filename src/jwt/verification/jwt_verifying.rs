@@ -4,6 +4,8 @@ use crate::jwt::Jwt;
 
 use crate::jws::TokenType;
 
+use crate::jws::Unverified;
+
 use crate::jws::Extensions;
 
 use crate::jwt::JwtBuilder;
@@ -18,7 +20,7 @@ use crate::jws::UnverifiedCompact;
 
 use crate::jws::HeaderRequirementErrors;
 
-use super::unverified::UnverifiedClaims;
+use super::claims_set::Claims;
 
 use super::jwt_read_errors::JwtReadErrors;
 
@@ -28,7 +30,7 @@ use super::jwt_read_errors::JwtReadErrors;
 pub struct Verifying<'t> {
     compact: UnverifiedCompact<'t>,
 
-    claims: UnverifiedClaims,
+    claims: Claims<Unverified>,
 }
 
 impl Jwt {
@@ -68,7 +70,7 @@ impl Jwt {
     pub fn verifier(token: &str) -> Result<JwtBuilder<Verifying<'_>>, JwtReadErrors> {
         let compact = UnverifiedCompact::read(token)?;
 
-        let claims = UnverifiedClaims::read(compact.payload().as_bytes())?;
+        let claims = Claims::read(compact.payload().as_bytes())?;
 
         Ok(JwtBuilder::new(Verifying { compact, claims }))
     }
@@ -77,7 +79,7 @@ impl Jwt {
 impl<'t> JwtBuilder<Verifying<'t>> {
     /// Its claims as they came, NOT authenticated: read them to choose the key and whether to
     /// verify (`iss`), never to act on them.
-    pub fn claims(&self) -> &UnverifiedClaims {
+    pub fn claims(&self) -> &Claims<Unverified> {
         &self.side().claims
     }
 

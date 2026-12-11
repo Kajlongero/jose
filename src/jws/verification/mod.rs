@@ -6,6 +6,8 @@ mod mode;
 
 mod ecdsa;
 
+mod trust;
+
 mod sealed;
 
 #[cfg(feature = "ml-dsa")]
@@ -42,7 +44,11 @@ mod tests;
 #[cfg(feature = "ml-dsa")]
 mod ml_dsa_tests;
 
+pub use trust::Verified;
+
 pub use mode::ModeErrors;
+
+pub use trust::Unverified;
 
 pub use verifier::Verifier;
 

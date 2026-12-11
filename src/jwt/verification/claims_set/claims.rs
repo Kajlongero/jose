@@ -1,3 +1,5 @@
+use std::marker::PhantomData;
+
 use serde_json::Map;
 
 use serde_json::Value;
@@ -10,6 +12,8 @@ use crate::jwt::Subject;
 
 use crate::jwt::Audience;
 
+use crate::jws::Unverified;
+
 use crate::json::JsonErrors;
 
 use crate::jwt::NumericDate;
@@ -20,14 +24,15 @@ use crate::json::parse_object_deep;
 
 use super::claims_read_errors::ClaimsReadErrors;
 
-/// The claims set of a JWT as it came (RFC 7519 §4), read, NOT authenticated: read it to choose
-/// the key and whether to verify (`iss`), never to act on it.
+/// The claims set of a JWT (RFC 7519 §4), and `S` what is known of it: [`Unverified`] as it came,
+/// NOT authenticated, read to choose the key and whether to verify (`iss`), never to act on it;
+/// [`Verified`](crate::jws::Verified) once the signature over it is proven.
 ///
 /// Each registered claim with its type, and one of the wrong type, `null` included, refused:
 /// never taken for absent. Every other member as it came, except one that is `null`: a claim with
 /// no value is no claim.
 #[derive(Debug, Clone, PartialEq)]
-pub struct UnverifiedClaims {
+pub struct Claims<S> {
     iss: Option<Issuer>,
 
     sub: Option<Subject>,
@@ -43,9 +48,11 @@ pub struct UnverifiedClaims {
     jti: Option<JwtId>,
 
     extra: Map<String, Value>,
+
+    state: PhantomData<S>,
 }
 
-impl UnverifiedClaims {
+impl Claims<Unverified> {
     /// The payload of a compact JWS, never longer than its token. The registered claims are read
     /// in the order of RFC 7519 §4.1, so the first bad one is the one said.
     pub(crate) fn read(payload: &[u8]) -> Result<Self, ClaimsReadErrors> {
@@ -112,9 +119,12 @@ impl UnverifiedClaims {
                 .into_iter()
                 .filter(|(_, value)| !value.is_null())
                 .collect(),
+            state: PhantomData,
         })
     }
+}
 
+impl<S> Claims<S> {
     pub fn iss(&self) -> Option<&Issuer> {
         self.iss.as_ref()
     }

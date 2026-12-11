@@ -1,9 +1,11 @@
 use serde_json::json;
 
-use super::UnverifiedClaims;
+use super::Claims;
 
-fn read(text: &str) -> UnverifiedClaims {
-    UnverifiedClaims::read(text.as_bytes()).unwrap()
+use crate::jws::Unverified;
+
+fn read(text: &str) -> Claims<Unverified> {
+    Claims::read(text.as_bytes()).unwrap()
 }
 
 #[test]

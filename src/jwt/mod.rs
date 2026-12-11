@@ -35,6 +35,8 @@ pub use claims::SubErrors;
 
 pub use claims::NumericDate;
 
+pub use verification::Claims;
+
 pub use jwt_builder::JwtBuilder;
 
 pub use verification::Verifying;
@@ -44,7 +46,5 @@ pub use claims::ExtraClaimErrors;
 pub use claims::NumericDateErrors;
 
 pub use verification::JwtReadErrors;
-
-pub use verification::UnverifiedClaims;
 
 pub use verification::ClaimsReadErrors;
