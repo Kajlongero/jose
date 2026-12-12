@@ -34,7 +34,8 @@ impl CompactDetachedSigning {
     {
         let payload = encode(&self.payload);
 
-        let signed = SignedParts::sign(&self.header, SignedPayload::Base64Url(&payload), key)?;
+        let signed =
+            SignedParts::sign(&self.header, SignedPayload::Base64Url(&payload), key, None)?;
 
         Ok(format!("{}..{}", signed.header, signed.signature))
     }

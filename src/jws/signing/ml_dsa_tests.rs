@@ -1,5 +1,7 @@
 use crate::key::Key;
 
+use crate::jws::Jws;
+
 use crate::base64url;
 
 use ml_dsa::Signature;
@@ -19,6 +21,10 @@ use ml_dsa::MlDsaParams;
 use ml_dsa::VerifyingKey;
 
 use super::signer::Signer;
+
+use crate::jwk::Publishes;
+
+use crate::jwk::Thumbprint;
 
 use ml_dsa::EncodedSignature;
 
@@ -117,4 +123,41 @@ fn ml_dsa_44_65_and_87_sign_hedged_with_an_empty_context() {
         &rfc_9964_verifying_key::<ml_dsa::MlDsa87>("ML-DSA-87"),
         "ML-DSA-87",
     );
+}
+
+/// The thumbprint of the `jwk` in the header of a token `key` signs, read back by this crate.
+fn embedded<S>(key: &S) -> Option<Thumbprint>
+where
+    S: Signer + Publishes,
+{
+    let token = Jws::signer()
+        .compact()
+        .payload("{}")
+        .sign_embedding_jwk(key)
+        .unwrap();
+
+    let headers = Jws::verifier(&token).compact().unwrap().headers();
+
+    headers.jwk().map(|jwk| jwk.thumbprint())
+}
+
+/// The `jwk` of an AKP key carries its `alg`, without which it is not read and which its thumbprint
+/// hashes (RFC 9964 §6), and the largest, ML-DSA-87, still fits the header this crate reads: each
+/// is read back as the public key that signed.
+#[test]
+fn ml_dsa_44_65_and_87_embed_the_jwk_of_the_key_that_signs() {
+    let ml_dsa_44 =
+        Key::<Private<MlDsa44>>::from_held(MlDsaPrivateKey::from_seed(&rfc_9964_seed("ML-DSA-44")));
+
+    let ml_dsa_65 =
+        Key::<Private<MlDsa65>>::from_held(MlDsaPrivateKey::from_seed(&rfc_9964_seed("ML-DSA-65")));
+
+    let ml_dsa_87 =
+        Key::<Private<MlDsa87>>::from_held(MlDsaPrivateKey::from_seed(&rfc_9964_seed("ML-DSA-87")));
+
+    assert_eq!(embedded(&ml_dsa_44), Some(Thumbprint::of(&ml_dsa_44)));
+
+    assert_eq!(embedded(&ml_dsa_65), Some(Thumbprint::of(&ml_dsa_65)));
+
+    assert_eq!(embedded(&ml_dsa_87), Some(Thumbprint::of(&ml_dsa_87)));
 }

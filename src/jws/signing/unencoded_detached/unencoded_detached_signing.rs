@@ -30,7 +30,12 @@ impl UnencodedDetachedSigning {
     where
         S: Signer,
     {
-        let signed = SignedParts::sign(&self.header, SignedPayload::Unencoded(&self.payload), key)?;
+        let signed = SignedParts::sign(
+            &self.header,
+            SignedPayload::Unencoded(&self.payload),
+            key,
+            None,
+        )?;
 
         Ok(format!("{}..{}", signed.header, signed.signature))
     }

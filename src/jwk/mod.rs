@@ -101,3 +101,7 @@ pub use crate::key::material::MlDsaErrors;
 pub use decoding::JwkDecodingErrors;
 
 pub(crate) use members::Kid;
+
+pub(crate) use key_types::Publishes;
+
+pub(crate) use key_types::PublicMembers;

@@ -83,7 +83,7 @@ where
     }
 }
 
-fn ed25519(seed: &[u8]) -> Key<Private<Ed25519>> {
+pub(super) fn ed25519(seed: &[u8]) -> Key<Private<Ed25519>> {
     let seed: [u8; 32] = seed.try_into().unwrap();
 
     Key::from_held(Ed25519PrivateKey::from_seed(&seed))

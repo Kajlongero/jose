@@ -30,6 +30,8 @@ use crate::header::ExtraParamErrors;
 
 use crate::jwa::TypedSigningAlgorithm;
 
+use crate::jws::signing::tests::ed25519;
+
 use crate::jws::signing::tests::rfc_7515_a_1;
 
 use crate::jws::signing::tests::rfc_7515_a_2;
@@ -148,6 +150,34 @@ fn every_parameter_of_the_header_is_written_by_its_registered_name() {
             r#""x5u":"https://example.com/cert"}"#,
         )
     );
+}
+
+/// RFC 7515 §4.1.3: the public key of the one that signs, under its registered name, its members
+/// in the order of their names and none of the private key. The token verifies with the key it
+/// carries. The key of RFC 8037 A.1, whose public key is the one of A.2.
+#[test]
+fn the_jwk_written_is_the_public_key_that_signs() {
+    let key = ed25519(&base64url::decode("nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A").unwrap());
+
+    let token = Jws::signer()
+        .compact()
+        .payload("{}")
+        .sign_embedding_jwk(&key)
+        .unwrap();
+
+    assert_eq!(
+        signed_header(&token),
+        concat!(
+            r#"{"alg":"Ed25519","jwk":{"crv":"Ed25519","kty":"OKP","#,
+            r#""x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}}"#,
+        )
+    );
+
+    let headers = Jws::verifier(&token).compact().unwrap().headers();
+
+    let jwk = headers.jwk().cloned().unwrap().bind::<Ed25519>().unwrap();
+
+    assert!(headers.verify(jwk.key()).is_ok());
 }
 
 /// Checked before the key is asked: the signer here would fail, and it is never reached.

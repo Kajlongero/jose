@@ -8,6 +8,8 @@ use crate::json::Member;
 
 use crate::base64url::encode;
 
+use crate::jwk::PublicMembers;
+
 use crate::json::write_members;
 
 use crate::jwa::SigningAlgorithm;
@@ -19,10 +21,12 @@ use crate::header::ExtraParamErrors;
 use super::signing_errors::SigningErrors;
 
 /// The protected header as it is signed: the caller's, checked first, `alg`, the one of the key,
-/// and `b64`, the one of the payload as it is signed. In the order of the names: the members of a
-/// JSON object have none of their own (RFC 8259 §4).
+/// `jwk`, its public key when asked for (RFC 7515 §4.1.3), and `b64`, the one of the payload as it
+/// is signed. In the order of the names: the members of a JSON object have none of their own (RFC
+/// 8259 §4).
 pub(crate) fn header_json(
     alg: SigningAlgorithm,
+    jwk: Option<&PublicMembers>,
     b64: bool,
     header: &ProtectedHeader,
 ) -> Result<String, SigningErrors> {
@@ -61,6 +65,10 @@ pub(crate) fn header_json(
             "x5c",
             Member::List(chain.iter().map(String::as_str).collect()),
         );
+    }
+
+    if let Some(jwk) = jwk {
+        members.insert("jwk", Member::Object(jwk.iter().collect()));
     }
 
     let mut crit = Vec::new();

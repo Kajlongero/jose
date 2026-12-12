@@ -6,6 +6,8 @@ use crate::jwt::Jwt;
 
 use crate::jws::Signer;
 
+use crate::jwk::Publishes;
+
 use crate::jwt::JwtId;
 
 use crate::jwt::Claims;
@@ -221,6 +223,17 @@ impl ClaimsBuilder<Signing> {
         let Signing { header, claims } = self.into_target();
 
         CompactSigning::new(header, claims.into_json().into_bytes()).sign(key)
+    }
+
+    /// As [`sign`](Self::sign), with the public key of `key` in the header as its `jwk` (RFC 7515
+    /// §4.1.3), as [`CompactSigning::sign_embedding_jwk`] writes it.
+    pub fn sign_embedding_jwk<S>(self, key: &S) -> Result<CompactJws, SigningErrors>
+    where
+        S: Signer + Publishes,
+    {
+        let Signing { header, claims } = self.into_target();
+
+        CompactSigning::new(header, claims.into_json().into_bytes()).sign_embedding_jwk(key)
     }
 }
 
