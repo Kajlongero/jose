@@ -1,3 +1,7 @@
+use serde_json::Map;
+
+use serde_json::Value;
+
 use crate::key::Public;
 
 use crate::key::Secret;
@@ -31,6 +35,12 @@ impl Jwk<Public> {
     /// From members already parsed, as each key of a JWK Set is.
     pub(in crate::jwk) fn from_members(members: ScrubbedMembers) -> Result<Self, JwkErrors> {
         Self::from_common(CommonMembers::from_members(members)?)
+    }
+
+    /// An object already parsed inside another JSON, with no name repeated in it: the `jwk` of a
+    /// JOSE header (RFC 7515 §4.1.3).
+    pub(crate) fn from_object(members: Map<String, Value>) -> Result<Self, JwkErrors> {
+        Self::from_members(ScrubbedMembers::new(members))
     }
 
     fn from_common(common: CommonMembers) -> Result<Self, JwkErrors> {

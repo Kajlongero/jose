@@ -1,5 +1,7 @@
 use crate::jwk::KidErrors;
 
+use crate::jwk::JwkErrors;
+
 use crate::header::AlgErrors;
 
 use crate::header::B64Errors;
@@ -33,6 +35,8 @@ pub(crate) enum HeaderReadErrors {
     Cty(CtyErrors),
 
     Kid(KidErrors),
+
+    Jwk(JwkErrors),
 }
 
 impl From<HeaderDecodingErrors> for HeaderReadErrors {
@@ -80,5 +84,11 @@ impl From<CtyErrors> for HeaderReadErrors {
 impl From<KidErrors> for HeaderReadErrors {
     fn from(error: KidErrors) -> Self {
         Self::Kid(error)
+    }
+}
+
+impl From<JwkErrors> for HeaderReadErrors {
+    fn from(error: JwkErrors) -> Self {
+        Self::Jwk(error)
     }
 }

@@ -2,6 +2,8 @@ use std::fmt;
 
 use crate::jwk::KidErrors;
 
+use crate::jwk::JwkErrors;
+
 use crate::header::AlgErrors;
 
 use crate::header::B64Errors;
@@ -40,6 +42,9 @@ pub enum CompactErrors {
 
     Kid(KidErrors),
 
+    /// The `jwk` of the header, refused as any public JWK would be (RFC 7515 §4.1.3).
+    Jwk(JwkErrors),
+
     Mode(ModeErrors),
 
     /// Not three segments separated by `.` (RFC 7515 §7.1).
@@ -69,6 +74,8 @@ impl fmt::Display for CompactErrors {
             Self::Cty(error) => error.fmt(f),
 
             Self::Kid(error) => error.fmt(f),
+
+            Self::Jwk(error) => error.fmt(f),
 
             Self::Mode(error) => error.fmt(f),
 
@@ -110,6 +117,8 @@ impl From<HeaderReadErrors> for CompactErrors {
             HeaderReadErrors::Cty(error) => Self::Cty(error),
 
             HeaderReadErrors::Kid(error) => Self::Kid(error),
+
+            HeaderReadErrors::Jwk(error) => Self::Jwk(error),
 
             HeaderReadErrors::Crit(error) => Self::Crit(error),
 

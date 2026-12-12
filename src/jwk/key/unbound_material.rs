@@ -18,9 +18,9 @@ use crate::jwk::key_types::AnyPrivateKey;
 /// take it and the `alg` it declared, if any, to be bound to it by its own word. Its `use` is not
 /// kept: it said all it had to when it narrowed them.
 ///
-/// `pub` for the same reason as [`JwkHolds`](super::JwkHolds). Without `Debug` on purpose: `K` may
-/// hold a secret. `Clone` only where the material is, `Duplicate` where it is a secret.
-#[derive(Clone)]
+/// `pub` for the same reason as [`JwkHolds`](super::JwkHolds). `Debug`, `Clone` and `PartialEq`
+/// only where the material has them, as a public key: a secret has none, and `Duplicate` copies it.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnboundMaterial<K> {
     pub(in crate::jwk) alg: Option<KeyAlg>,
 

@@ -1,3 +1,5 @@
+use std::fmt;
+
 use crate::jwk::members::Kid;
 
 use crate::jwk::members::KeyOps;
@@ -20,7 +22,8 @@ use super::jwk_holds::JwkHolds;
 /// # Ok::<(), kauthnz_jose::jwk::JwkErrors>(())
 /// ```
 ///
-/// Without `Debug` on purpose: a private or secret one holds a secret.
+/// `Debug` and `PartialEq` only where what it holds has them: a public one, never a private or a
+/// secret one.
 pub struct Jwk<M>
 where
     M: JwkHolds,
@@ -99,4 +102,36 @@ where
             key_ops: self.key_ops.clone(),
         }
     }
+}
+
+/// Only where what it holds has it, as [`Clone`]: a secret is never printed.
+impl<M> fmt::Debug for Jwk<M>
+where
+    M: JwkHolds,
+    M::Held: fmt::Debug,
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Jwk")
+            .field("kid", &self.kid)
+            .field("key_ops", &self.key_ops)
+            .field("held", &self.held)
+            .finish()
+    }
+}
+
+impl<M> PartialEq for Jwk<M>
+where
+    M: JwkHolds,
+    M::Held: PartialEq,
+{
+    fn eq(&self, other: &Self) -> bool {
+        self.kid == other.kid && self.key_ops == other.key_ops && self.held == other.held
+    }
+}
+
+impl<M> Eq for Jwk<M>
+where
+    M: JwkHolds,
+    M::Held: Eq,
+{
 }

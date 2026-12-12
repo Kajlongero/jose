@@ -2,6 +2,8 @@ use crate::base64url;
 
 use crate::jwk::KidErrors;
 
+use crate::jwk::JwkErrors;
+
 use crate::jws::Unverified;
 
 use crate::header::AlgErrors;
@@ -16,9 +18,13 @@ use crate::header::CritErrors;
 
 use crate::header::HeaderErrors;
 
+use crate::jwk::EcCurveErrors;
+
 use crate::jwa::SigningAlgorithm;
 
 use crate::header::MAX_HEADER_LEN;
+
+use crate::jwk::ClassificationErrors;
 
 use crate::header::HeaderDecodingErrors;
 
@@ -86,7 +92,7 @@ fn every_registered_parameter_is_read_into_its_place() {
             "jku":"https://e.example/jwks","x5u":"https://e.example/cert",
             "x5c":["AQID"],"x5t":"AAAAAAAAAAAAAAAAAAAAAAAAAAA",
             "x5t#S256":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            "jwk":{"kty":"OKP","crv":"Ed25519","x":"AA"},
+            "jwk":{"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"},
             "tenant":"acme"}"#,
     )
     .unwrap();
@@ -110,9 +116,10 @@ fn every_registered_parameter_is_read_into_its_place() {
         Some("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
     );
 
+    // The key of RFC 8037 A.2, with its thumbprint of A.3.
     assert_eq!(
-        header.jwk().and_then(|jwk| jwk.get("crv")),
-        Some(&"Ed25519".into())
+        header.jwk().map(|jwk| jwk.thumbprint().to_string()),
+        Some("kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k".to_owned())
     );
 
     assert_eq!(header.extra().len(), 1);
@@ -188,6 +195,39 @@ fn a_header_that_is_not_a_json_object_or_repeats_a_name_is_refused() {
         (
             r#"{"alg":"ES256","jwk":{"kty":"EC","x":"AAA","x":"BBB"}}"#,
             HeaderDecodingErrors::DuplicateParams.into(),
+        ),
+    ]);
+}
+
+/// The public key of RFC 7515 §4.1.3, read as any public JWK: a private one (RFC 9449 §4.2), a
+/// secret or a point off its curve refuses the token when it is read, whatever the token is for.
+#[test]
+fn a_jwk_that_is_not_a_public_key_is_refused() {
+    let jwk = |error| HeaderReadErrors::from(JwkErrors::Classification(error));
+
+    refused([
+        (
+            // RFC 8037 A.1.
+            r#"{"alg":"EdDSA","jwk":{"kty":"OKP","crv":"Ed25519",
+                "x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+                "d":"nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A"}}"#,
+            jwk(ClassificationErrors::SecretMember("d")),
+        ),
+        (
+            r#"{"alg":"HS256","jwk":{"kty":"oct",
+                "k":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"}}"#,
+            jwk(ClassificationErrors::SecretMember("k")),
+        ),
+        (
+            r#"{"alg":"HS256","jwk":{"kty":"oct"}}"#,
+            jwk(ClassificationErrors::NoPublicSide),
+        ),
+        (
+            // RFC 7518 C, its y one less: no longer a point of P-256.
+            r#"{"alg":"ES256","jwk":{"kty":"EC","crv":"P-256",
+                "x":"gI0GAILBdu7T53akrFmMyGcsF3n5dO7MmwNBHKW5SV0",
+                "y":"SLW_xSffzlPWrHEVI30DHM_4egVwt3NQqeUD7nMFppo"}}"#,
+            jwk(ClassificationErrors::EcCurve(EcCurveErrors::NotOnCurve)),
         ),
     ]);
 }

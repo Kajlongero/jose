@@ -10,9 +10,13 @@ use base64ct::Encoding;
 
 use crate::jwk::Kid;
 
+use crate::jwk::Jwk;
+
 use crate::base64url;
 
 use crate::header::B64;
+
+use crate::key::Public;
 
 use crate::jws::Verified;
 
@@ -66,8 +70,8 @@ use super::header_requirement_errors::HeaderRequirementErrors;
 /// came, read and checked in shape, NOT authenticated, to choose the key and whether to verify,
 /// never to act on it; [`Verified`] once the signature over it is proven.
 ///
-/// `jku`, `x5u`, `x5c` and `jwk` are only read: nothing is fetched, and no key in the header is
-/// ever used to verify the token that carries it.
+/// `jku`, `x5u` and `x5c` are only read: nothing is fetched. `jwk` is read as a public JWK.
+/// `verify` takes no key from the header: only the one you pass.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Header<S> {
     alg: SigningAlgorithm,
@@ -96,7 +100,7 @@ pub struct Header<S> {
 
     x5t_s256: Option<String>,
 
-    jwk: Option<Map<String, Value>>,
+    jwk: Option<Jwk<Public>>,
 
     extra: Map<String, Value>,
 
@@ -149,7 +153,7 @@ impl Header<Unverified> {
             extensions,
             cty: Self::take_string(&mut members, "cty").map_err(|_| CtyErrors::Invalid)?,
             jku: Self::take_string(&mut members, "jku")?,
-            jwk: Self::take_object(&mut members, "jwk")?,
+            jwk: Self::take_jwk(&mut members)?,
             x5u: Self::take_string(&mut members, "x5u")?,
             typ: Self::take_string(&mut members, "typ").map_err(|_| TypErrors::Invalid)?,
             x5c: Self::take_x5c(&mut members)?,
@@ -339,16 +343,15 @@ impl Header<Unverified> {
         }
     }
 
-    fn take_object(
-        members: &mut Map<String, Value>,
-        name: &'static str,
-    ) -> Result<Option<Map<String, Value>>, HeaderErrors> {
-        match members.remove(name) {
+    /// The public key RFC 7515 §4.1.3 says it is, under the rules of any public JWK: a private one
+    /// (RFC 9449 §4.2), `oct` or a malformed one refuses the token, whatever the token is for.
+    fn take_jwk(members: &mut Map<String, Value>) -> Result<Option<Jwk<Public>>, HeaderReadErrors> {
+        match members.remove("jwk") {
             None => Ok(None),
 
-            Some(Value::Object(object)) => Ok(Some(object)),
+            Some(Value::Object(object)) => Ok(Some(Jwk::from_object(object)?)),
 
-            Some(_) => Err(HeaderErrors::InvalidParam(name)),
+            Some(_) => Err(HeaderErrors::InvalidParam("jwk").into()),
         }
     }
 
@@ -455,9 +458,12 @@ impl<S> Header<S> {
         self.x5t_s256.as_deref()
     }
 
-    /// The JSON object as it came. Never used to verify this token: once [`Verified`], the key
-    /// that did was yours.
-    pub fn jwk(&self) -> Option<&Map<String, Value>> {
+    /// The public key the token says it was signed with (RFC 7515 §4.1.3), read as any public JWK.
+    /// `verify` never takes it on its own: once [`Verified`], the key that did was the one you
+    /// passed. Pass this one only where the protocol says the token brings its own key, as a DPoP
+    /// proof (RFC 9449 §4.3) or an ACME request (RFC 8555 §6.2): its signature then proves that the
+    /// sender holds this key, not whose it is, which is checked apart, as `cnf.jkt` (RFC 9449 §6).
+    pub fn jwk(&self) -> Option<&Jwk<Public>> {
         self.jwk.as_ref()
     }
 
