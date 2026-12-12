@@ -10,7 +10,8 @@ pub enum HeaderDecodingErrors {
 
     NotAnObject,
 
-    /// A member name more than once, escaped or not (RFC 7515 §4).
+    /// A member name more than once, escaped or not, in the header (RFC 7515 §4) or in any object
+    /// inside it, as its `jwk`: no two parsers read a different key.
     DuplicateParams,
 }
 
@@ -23,7 +24,7 @@ impl fmt::Display for HeaderDecodingErrors {
 
             Self::NotBase64Url => "protected header is not canonical base64url",
 
-            Self::DuplicateParams => "protected header repeats a parameter name",
+            Self::DuplicateParams => "protected header repeats a member name",
         })
     }
 }

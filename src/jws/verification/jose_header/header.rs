@@ -32,8 +32,6 @@ use crate::header::TypErrors;
 
 use crate::header::TokenType;
 
-use crate::json::parse_object;
-
 use crate::header::CritErrors;
 
 use crate::header::Extensions;
@@ -49,6 +47,8 @@ use crate::header::is_media_type;
 use crate::header::MAX_HEADER_LEN;
 
 use crate::jws::VerificationErrors;
+
+use crate::json::parse_object_deep;
 
 use crate::jwa::TypedSigningAlgorithm;
 
@@ -113,15 +113,16 @@ impl Header<Unverified> {
 
         let json = base64url::decode(encoded).map_err(|_| HeaderDecodingErrors::NotBase64Url)?;
 
-        let mut members = parse_object(&json, MAX_HEADER_LEN).map_err(|error| match error {
-            JsonErrors::Malformed => HeaderDecodingErrors::NotJson.into(),
+        let mut members =
+            parse_object_deep(&json, MAX_HEADER_LEN).map_err(|error| match error {
+                JsonErrors::Malformed => HeaderDecodingErrors::NotJson.into(),
 
-            JsonErrors::TooLarge => HeaderReadErrors::from(HeaderErrors::TooLarge),
+                JsonErrors::TooLarge => HeaderReadErrors::from(HeaderErrors::TooLarge),
 
-            JsonErrors::NotAnObject => HeaderDecodingErrors::NotAnObject.into(),
+                JsonErrors::NotAnObject => HeaderDecodingErrors::NotAnObject.into(),
 
-            JsonErrors::DuplicateMembers => HeaderDecodingErrors::DuplicateParams.into(),
-        })?;
+                JsonErrors::DuplicateMembers => HeaderDecodingErrors::DuplicateParams.into(),
+            })?;
 
         let alg = Self::take_alg(&mut members)?;
 

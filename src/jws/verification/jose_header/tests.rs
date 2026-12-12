@@ -166,8 +166,9 @@ fn a_header_that_is_not_canonical_base64url_is_refused() {
     }
 }
 
-/// A name repeated, written plainly or escaped: two parsers that keep a different one would read
-/// two different headers from the same signed bytes.
+/// A name repeated, written plainly or escaped, in the header or in an object inside it, as its
+/// `jwk`: two parsers that keep a different one would read two different headers, or two keys,
+/// from the same signed bytes.
 #[test]
 fn a_header_that_is_not_a_json_object_or_repeats_a_name_is_refused() {
     refused([
@@ -182,6 +183,10 @@ fn a_header_that_is_not_a_json_object_or_repeats_a_name_is_refused() {
         ),
         (
             r#"{"alg":"HS256","\u0061lg":"none"}"#,
+            HeaderDecodingErrors::DuplicateParams.into(),
+        ),
+        (
+            r#"{"alg":"ES256","jwk":{"kty":"EC","x":"AAA","x":"BBB"}}"#,
             HeaderDecodingErrors::DuplicateParams.into(),
         ),
     ]);
